@@ -40,7 +40,7 @@ All wording is in `index.html`. Each section is marked with a comment banner, in
 
 ### Contact details
 
-The head-office card in the Contact section shows the Agra address, the email address `info@sksinfraprojects.com` and the Noida corporate office. To add a phone number, copy one `<li>…</li>` block inside `office__list` in `index.html` and change the heading and text. The same details appear in the footer and in the `application/ld+json` block near the top of the file (which search engines read), so update all three together. To change the email address, find and replace it throughout `index.html`.
+The head-office card in the Contact section shows the Agra address, the email address `info@sksinfraprojects.com` and the Noida corporate office. To add a phone number, copy one `<li>…</li>` block inside `office__list` in `index.html` and change the heading and text. The same details appear in the footer and in the first `application/ld+json` block near the top of the file (which search engines read), so update all three together. The second, shorter block gives the name Google shows for the site in its results; it should always match the page title. To change the email address, find and replace it throughout `index.html`.
 
 ### Contact form
 
