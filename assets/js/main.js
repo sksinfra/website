@@ -1,206 +1,279 @@
 /*
- * SKS Infra Projects: the pages' script.
- *
- * Everything here is an enhancement. Without it the pages still read in full:
- * the menu is a plain list of links, the states are a plain list, the contact
- * form opens the visitor's email app through its own action.
- *
- *   initNav       the Menu button on narrow screens
- *   initFigures   the drawn figure in the hero (and on the not-found page)
- *   initPresence  the states list and the map of project sites
- *   initContact   checks the contact form and sends it
+ * The page. Scrolling moves the clock of the model behind it, the pointer holds its sun, and the words arrive with the road.
+ * Without this file, or without WebGL, the page is still a page: every word is in the HTML.
  */
+import Lenis from './vendor/lenis.mjs';
+import { World } from './world/world.js';
+import { makePath } from './world/land.js';
 
-const $ = (selector, root = document) => root.querySelector(selector);
-const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k;
+const ease = (k) => k * k * k * (k * (k * 6 - 15) + 10);
+const root = document.documentElement;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const coarse = matchMedia('(hover: none)').matches;
+const small = Math.min(screen.width, screen.height) < 620;
 
-/* ------------------------------------------------------------------ */
-/* Menu                                                                */
-/* ------------------------------------------------------------------ */
-function initNav() {
-  const toggle = $('.nav__toggle'), menu = $('#menu');
-  if (!toggle || !menu) return;
-  const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
-  const set = (open) => {
-    menu.classList.toggle('is-open', open);
-    toggle.setAttribute('aria-expanded', String(open));
-  };
-  toggle.addEventListener('click', () => set(!isOpen()));
-  menu.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isOpen()) { set(false); toggle.focus(); }
-  });
-  /* the wide layout has no menu: close it when the window grows into it */
-  matchMedia('(min-width: 64.01rem)').addEventListener('change', (e) => { if (e.matches) set(false); });
+/* ------------------------------------------------------------------ the score: which moment belongs to which scroll position */
+const el = { hero: $('.hero'), creed: $('.creed'), route: $('.route'), night: $('.night') };
+const stops = $$('.stop'), goes = $$('.line button'), line = $('.line');
+const INTRO = 45, TRAVEL = 70, REST = 45, STEP = TRAVEL + REST;       // hundredths of a screen
+let vh = 1, score = [], cues = [], at = {};
+
+function measure() {
+  vh = el.hero.offsetHeight / 100;
+  const top = (e) => e.getBoundingClientRect().top + scrollY, c = top(el.creed), r = top(el.route), n = top(el.night);
+  at = { creed: c, route: r, night: n };
+  score = [[0, 0], [c, 0.3], [c + 170 * vh, 0.52], [r, 0.62], [r + INTRO * vh, 0.74]];
+  cues = [[r - 12 * vh, r + (INTRO + 12) * vh]];
+  for (let k = 1; k <= 7; k++) {
+    const arrive = r + (INTRO + (k - 1) * STEP + TRAVEL) * vh, leave = arrive + REST * vh;
+    score.push([arrive, k, true], [leave, k + 0.05]);
+    cues.push([arrive - 20 * vh, leave + 5 * vh]);
+  }
+  score.push([n - 6 * vh, 8, true]);
+}
+/** The clock at a scroll position. Between stops it eases out of one and into the next. */
+function clockAt(y) {
+  let i = 1;
+  while (i < score.length - 1 && y > score[i][0]) i++;
+  const [y0, c0] = score[i - 1], [y1, c1, soft] = score[i], k = clamp((y - y0) / (y1 - y0));
+  if (calm) return k > 0.6 ? c1 : c0;
+  return lerp(c0, c1, soft ? ease(k) : k);
 }
 
-/* ------------------------------------------------------------------ */
-/* Figures                                                             */
-/* ------------------------------------------------------------------ */
-/*
- * A figure is a small line drawing that answers the pointer. The engine is
- * Hairline (assets/js/hairline/kernel.js, loaded by the page before this file);
- * each figure is one file in assets/js/hairline/ that ends by calling
- * hairline({ name, means, mount, ... }). An element with data-figure="name"
- * is where that figure is drawn.
- */
-function initFigures() {
-  const stages = $$('[data-figure]');
-  const HL = window.HL;
-  if (!stages.length || !HL) return;
-  HL.inject(document);
+/* ------------------------------------------------------------------ scrolling */
+const lenis = calm || coarse ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
+function goTo(y, seconds = 1.6) {
+  if (lenis) lenis.scrollTo(y, { duration: seconds, easing: (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2) });
+  else scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' });
+}
+const placeOf = (id) => id === 'top' || id === 'main' ? 0 : id === 'about' ? at.creed + 20 * vh : id === 'sectors' ? at.route + 20 * vh : id === 'contact' ? at.night : null;
+const stopAt = (k) => at.route + (INTRO + (k - 1) * STEP + TRAVEL + 12) * vh;
+function driveTo(k) { goTo(stopAt(k), clamp(1 + Math.abs(stopAt(k) - scrollY) / (240 * vh), 1.4, 3.6)); }
 
-  window.hairline = (figure) => {
-    for (const stage of stages) if (stage.dataset.figure === figure.name) draw(stage, figure);
-  };
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const id = a.getAttribute('href').slice(1), y = placeOf(id), target = document.getElementById(id);
+  if (y == null || !target) return;
+  e.preventDefault();
+  menu(false);
+  try { history.pushState(null, '', id === 'top' ? location.pathname : '#' + id); } catch { /* opened from a file */ }
+  goTo(y, clamp(1 + Math.abs(y - scrollY) / (320 * vh), 1.4, 3.8));
+  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+  target.focus({ preventScroll: true });
+});
+goes.forEach((b) => b.addEventListener('click', () => driveTo(+b.dataset.go)));
+stops.forEach((s) => s.addEventListener('focusin', () => { const k = +s.dataset.stop; if (k && !s.classList.contains('is-on')) driveTo(k); }));
 
-  function draw(stage, figure) {
-    stage.setAttribute('data-hairline', figure.name);
-    stage.setAttribute('role', 'img');
-    stage.setAttribute('aria-label', figure.means);
-    const svg = HL.mk('svg', { viewBox: '0 0 400 320', 'aria-hidden': 'true' }, stage);
-    /* the figure reports its state here; the page does not show it */
-    const read = { textContent: '' };
-    figure.mount({ stage, svg, read }, figure.range[1]);
-    stage.classList.add('is-ready');
+/* ------------------------------------------------------------------ menu, on small screens */
+const toggle = $('.bar__menu'), sheet = $('.menu');
+function menu(open) {
+  if (sheet.hidden === !open) return;
+  sheet.hidden = !open;
+  toggle.setAttribute('aria-expanded', open);
+  toggle.firstElementChild.textContent = open ? 'Close' : 'Menu';
+  root.classList.toggle('has-menu', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+toggle.addEventListener('click', () => menu(sheet.hidden));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) { menu(false); toggle.focus(); } });
 
-    /* Once, the first time it is seen, an unseen pointer walks the figure through what it does.
-       A real pointer ends the walk at once, and so does a visitor who asks for less motion. */
-    if (reduceMotion.matches || !figure.tour) return;
-    let lap = null;
-    const end = () => {
-      if (lap) { lap.stop(); lap = null; }
-      stage.removeEventListener('pointermove', end);
-      stage.removeEventListener('pointerdown', end);
-    };
-    stage.addEventListener('pointermove', end);
-    stage.addEventListener('pointerdown', end);
-    lap = HL.tour(stage, figure.tour, (i) => { if (figure.tour[i] === null) end(); });
-  }
-
-  /* A plate crops its figure, and how wide the figure must be drawn depends on the plate's height,
-     which only the layout knows. The stylesheet reads it from --plate-h. */
-  if ('ResizeObserver' in window) {
-    const watch = new ResizeObserver((entries) => {
-      for (const entry of entries) entry.target.style.setProperty('--plate-h', `${Math.round(entry.contentRect.height)}px`);
-    });
-    for (const plate of $$('.plate')) watch.observe(plate);
-  }
-
-  for (const name of new Set(stages.map((stage) => stage.dataset.figure))) {
-    import(`./hairline/${name}.js`).catch(() => { /* the page stands without its drawing */ });
-  }
+/* ------------------------------------------------------------------ the statement, laid word by word */
+const paved = $('[data-paved]'), words = [];
+{
+  const text = paved.textContent.trim().split(/\s+/);
+  paved.textContent = '';
+  text.forEach((w, i) => { const t = document.createElement('i'); t.textContent = w; if (i) paved.append(' '); paved.append(t); words.push(t); });
+}
+let laid = -1;
+function pave(y) {
+  const n = Math.round(clamp((y - at.creed + 28 * vh) / (150 * vh)) * (words.length + 2));
+  if (n === laid) return;
+  laid = n;
+  words.forEach((w, i) => { w.className = i < n - 2 ? 'is-set' : i < n ? 'is-hot' : ''; });
 }
 
-/* ------------------------------------------------------------------ */
-/* Where we work                                                       */
-/* ------------------------------------------------------------------ */
-function initPresence() {
-  const root = $('[data-map]'), list = $('[data-states]');
-  if (!root || !list) return;
+/* ------------------------------------------------------------------ words that send the camera to look at something */
+let looking = null;
+$$('.looks button').forEach((b) => {
+  const [s, r, u, near] = b.dataset.look.split(',').map(Number), to = { to: [s, r, u], near, b };
+  const on = () => { looking = to; b.setAttribute('aria-pressed', 'true'); }, off = () => { if (looking === to) looking = null; b.setAttribute('aria-pressed', 'false'); };
+  b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') on(); });
+  b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') off(); });
+  b.addEventListener('focus', () => { if (b.matches(':focus-visible')) on(); });
+  b.addEventListener('blur', off);
+  b.addEventListener('click', () => { if (coarse) (looking === to ? off : on)(); });
+});
 
-  /* each row of the list becomes a button that picks its state out on the map */
-  const buttons = $$('li[data-state]', list).map((li) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.state = li.dataset.state;
-    button.setAttribute('aria-pressed', 'false');
-    button.append(...li.childNodes);
-    li.removeAttribute('data-state');
-    li.append(button);
-    return button;
-  });
+/* ------------------------------------------------------------------ the pointer holds the sun */
+const hand = { x: 0, y: 0, tx: 0, ty: 0, held: 0, hold: 0 };
+addEventListener('pointermove', (e) => {
+  hand.tx = (e.clientX / innerWidth) * 2 - 1; hand.ty = (e.clientY / innerHeight) * 2 - 1; hand.hold = 1;
+}, { passive: true });
 
-  let api = null, pinned = 0, shown = 0;
-  const show = (i) => {
-    shown = i;
-    if (api) api.setActive(i);
-    for (const b of buttons) b.classList.toggle('is-active', Number(b.dataset.state) === i);
-  };
-  for (const button of buttons) {
-    const i = Number(button.dataset.state);
-    button.addEventListener('pointerenter', () => show(i));
-    button.addEventListener('pointerleave', () => show(pinned));
-    button.addEventListener('focus', () => show(i));
-    button.addEventListener('blur', () => show(pinned));
-    button.addEventListener('click', () => {
-      pinned = pinned === i ? 0 : i;
-      for (const b of buttons) b.setAttribute('aria-pressed', String(Number(b.dataset.state) === pinned));
-      show(pinned);
-    });
-  }
-
-  /* the map and its outline data are a separate, small download */
-  import('./presence.js').then(({ mountMap }) => {
-    api = mountMap(root);
-    api.setActive(shown);
-  }).catch(() => { /* the list of states stands without its map */ });
-}
-
-/* ------------------------------------------------------------------ */
-/* Contact form                                                        */
-/* ------------------------------------------------------------------ */
-function initContact() {
-  const form = $('[data-contact-form]');
-  if (!form) return;
-  form.noValidate = true;
-  const status = $('.form__status', form), button = $('button[type="submit"]', form);
-  const controls = $$('input, textarea', form);
-  const to = form.dataset.to;
-
-  function check(el) {
-    const ok = el.checkValidity();
-    const err = document.getElementById(`${el.id}-err`);
-    el.setAttribute('aria-invalid', String(!ok));
-    if (err) { err.hidden = ok; err.textContent = ok ? '' : el.dataset.error; }
-    return ok;
-  }
-  for (const el of controls) {
-    el.addEventListener('blur', () => { if (el.value.trim() || el.getAttribute('aria-invalid') === 'true') check(el); });
-    el.addEventListener('input', () => { if (el.getAttribute('aria-invalid') === 'true') check(el); });
-    el.addEventListener('change', () => { if (el.type === 'checkbox') check(el); });
-  }
-
-  const say = (text, tone) => {
-    status.textContent = text;
-    if (tone) status.dataset.tone = tone; else delete status.dataset.tone;
-  };
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const bad = controls.filter((el) => !check(el));
-    if (bad.length) { say('Please complete the highlighted fields.', 'error'); bad[0].focus(); return; }
-
-    const data = new FormData(form);
-    const name = String(data.get('name')).trim(), email = String(data.get('email')).trim(), message = String(data.get('message')).trim();
-    const endpoint = form.dataset.endpoint;
-
-    /* no form service set up: hand the message to the visitor's email app */
-    if (!endpoint) {
-      const subject = `Website enquiry from ${name}`;
-      const body = `${message}\n\n${name}\n${email}`;
-      window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      say(`Your email app should now be open with the message ready to send. If nothing opened, write to us at ${to}.`, 'ok');
-      return;
+/* ------------------------------------------------------------------ the headline, painted for the landscape */
+const title = $('[data-title]');
+function paintTitle() {
+  const box = title.getBoundingClientRect(), stage = $('.world').getBoundingClientRect(), css = getComputedStyle(title), size = parseFloat(css.fontSize), k = Math.min(2, Math.max(1.5, devicePixelRatio));
+  const pad = size * 0.2, x0 = box.left - pad, y0 = box.top - pad, w = Math.min(box.width, stage.width) + pad * 2, h = box.height + pad * 2;
+  const cv = document.createElement('canvas'), g = cv.getContext('2d');
+  cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
+  g.scale(k, k);
+  g.font = `400 expanded ${size}px Anek`; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
+  const range = document.createRange(), up = g.measureText('H').fontBoundingBoxAscent, walk = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+  // letter by letter, each where the browser has set it, so the painted line and the typeset one are the same
+  while (walk.nextNode()) {
+    const t = walk.currentNode;
+    for (let i = 0; i < t.length; i++) {
+      if (t.data[i] === ' ' || t.data[i] === '\n') continue;
+      range.setStart(t, i); range.setEnd(t, i + 1);
+      const q = range.getBoundingClientRect();
+      g.fillText(t.data[i], q.left - x0, q.top - y0 + up);
     }
-
-    button.disabled = true;
-    say('Sending…');
-    try {
-      const res = await fetch(endpoint, { method: 'POST', headers: { Accept: 'application/json' }, body: data });
-      if (!res.ok) throw new Error(`Form service answered ${res.status}`);
-      form.reset();
-      say('Thank you. Your enquiry has been sent and our team will be in touch.', 'ok');
-    } catch {
-      say(`Sorry, that did not go through. Please email us at ${to}.`, 'error');
-    } finally {
-      button.disabled = false;
-    }
-  });
+  }
+  // no colour bleeds in at the edges of the letters
+  const d = g.getImageData(0, 0, cv.width, cv.height);
+  for (let i = 0; i < d.data.length; i += 4) d.data[i] = d.data[i + 1] = d.data[i + 2] = 255;
+  return { picture: d, box: { x: (x0 - stage.left) / stage.width, y: (y0 + scrollY - stage.top - scrollY) / stage.height, w: cv.width / k / stage.width, h: cv.height / k / stage.height } };
 }
 
-initNav();
-initFigures();
-initPresence();
-initContact();
+/* ------------------------------------------------------------------ the plan of the road, with its seven stops */
+const AT = [1700, 2310, 2800, 3400, 3960, 4495, 5205];
+let plan = null;
+function drawPlan(path) {
+  const svg = $('.line__map'), W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H) { plan = null; return; }
+  const a = path.at(1290), b = path.at(5560), P = (s) => { const p = path.at(s), k = (p.z - a.z) / (b.z - a.z); return [W / 2 + (p.x - lerp(a.x, b.x, k)) * 0.105, k * H]; };
+  let d = '';
+  for (let s = 1290; s <= 5560; s += 35) { const [x, y] = P(s); d += (d ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); }
+  const bed = $('.line__bed'), done = $('.line__laid');
+  bed.setAttribute('d', d); done.setAttribute('d', d);
+  const L = done.getTotalLength(), len = AT.map((s) => { const y = P(s)[1]; let lo = 0, hi = L; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; done.getPointAtLength(m).y < y ? lo = m : hi = m; } return lo; });
+  goes.forEach((g, i) => { const [x, y] = P(AT[i]); g.style.left = x + 'px'; g.style.top = y + 'px'; });
+  done.style.strokeDasharray = L;
+  plan = { done, dot: $('.line__front'), L, len };
+}
+function movePlan(c) {
+  if (!plan) return;
+  const { len, L, done, dot } = plan, i = Math.floor(c), k = c - i, l = c < 1 ? len[0] * clamp((c - 0.5) * 2) : c >= 7 ? lerp(len[6], L, clamp(c - 7)) : lerp(len[i - 1], len[i], k);
+  done.style.strokeDashoffset = L - l;
+  const p = done.getPointAtLength(l);
+  dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y);
+}
+
+/* ------------------------------------------------------------------ cues: what is on, for the current scroll position */
+let stage = null, dark = null;
+function cue(y, clock) {
+  let now = -1;
+  cues.forEach(([a, b], k) => { if (y >= a && y <= b) now = k; });
+  if (now !== stage) {
+    stage = now;
+    stops.forEach((s, k) => s.classList.toggle('is-on', k === now));
+  }
+  const near = Math.round(clamp(clock, 1, 7)), inRoute = y > at.route - 10 * vh && y < at.route + (INTRO + 7 * STEP + 8) * vh;
+  line.classList.toggle('is-on', inRoute);
+  goes.forEach((g, i) => { g.classList.toggle('is-past', i + 1 < near); i + 1 === near && inRoute && clock > 0.8 ? g.setAttribute('aria-current', 'true') : g.removeAttribute('aria-current'); });
+  const d = clock > 6.62;
+  if (d !== dark) { dark = d; root.classList.toggle('is-dark', d); }
+  el.night.classList.toggle('is-on', y > at.night - 38 * vh);
+  const here = y > at.night - 50 * vh ? 'contact' : y > at.route - 50 * vh ? 'sectors' : y > at.creed - 50 * vh ? 'about' : '';
+  $$('.bar__links a').forEach((a) => { a.getAttribute('href') === '#' + here ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
+}
+
+/* ------------------------------------------------------------------ no WebGL: the same moments, as pictures */
+let plates = null, plate = -1;
+function hang() {
+  root.classList.add('is-flat', 'is-live'); root.classList.remove('is-staged');
+  drawPlan(makePath());
+  plates = Array.from({ length: 11 }, () => { const i = new Image(); i.alt = ''; i.decoding = 'async'; $('.world').append(i); return i; });
+}
+function turn(y) {
+  const k = y > at.night - 45 * vh ? 10 : stage >= 0 ? stage + 2 : y < at.creed - 35 * vh ? 0 : y < at.route - 14 * vh ? 1 : plate;
+  if (k === plate || k < 0) return;
+  plate = k;
+  plates.forEach((p, i) => { if (Math.abs(i - k) < 2 && !p.src) p.src = `${$('.world').dataset.plates}${i}.webp`; p.classList.toggle('is-on', i === k); });
+}
+
+/* ------------------------------------------------------------------ go */
+measure();
+let world = null, words3d = null;
+const dial = $('[data-dial]');
+const state = { clock: clockAt(scrollY), t: 0, last: 0, live: 0, slow: 0, look: { to: [0, 0, 0], near: 0, k: 0 }, seen: 0, since: 0 };
+
+function stand() {                                                    // everything that depends on the size of the window
+  measure();
+  drawPlan(world ? world.path : makePath());
+  if (!world) return;
+  world.resize();
+  const y = scrollY;
+  if (y < vh * 100) { words3d = paintTitle(); words3d.box.y += y / $('.world').clientHeight; world.setWords(words3d.picture); }
+}
+
+function draw(now) {
+  const s = state, raw = now - s.last, dt = clamp(raw / 1000, 0, 0.05);
+  s.last = now;
+  if (lenis) lenis.raf(now);
+  const y = scrollY, want = clockAt(y);
+  s.clock = calm ? want : Math.abs(want - s.clock) > 1.5 && s.live === 0 ? want : lerp(s.clock, want, 1 - Math.exp(-dt * (lenis ? 14 : 9)));
+  pave(y);
+  cue(y, s.clock);
+  if (plates) { turn(y); movePlan(s.clock); }
+  if (!world) return;
+
+  if (!calm) s.t += dt;
+  s.live += dt;
+  // a hand on the sun, or, where there is no pointer, a slow drift
+  if (coarse && hand.hold < 1) { hand.tx = Math.sin(s.t * 0.21) * 0.75; hand.ty = -0.35 + Math.sin(s.t * 0.13) * 0.3; hand.held = lerp(hand.held, 0.8, dt); }
+  const soft = 1 - Math.exp(-dt * 3.4);
+  hand.x = lerp(hand.x, hand.tx, soft); hand.y = lerp(hand.y, hand.ty, soft); if (hand.hold) hand.held = lerp(hand.held, 1, 1 - Math.exp(-dt * 2.2));
+
+  // first light: the mist sinks from the towers and the sun comes up
+  const rise = calm ? 1 : 1 - (1 - clamp(s.live / 4.2)) ** 3, tweak = rise < 1 && s.clock < 0.2 ? { mt: lerp(150, 16, rise), md: lerp(0.05, 0.03, rise), s: lerp(96, 150, rise), u: lerp(56, 44, rise), el: lerp(2.5, 8, rise) } : undefined;
+  if (words3d && (tweak || s.fresh)) { world.placeWords(words3d.box, { tweak }); s.fresh = !!tweak; }
+
+  const L = s.look, aim = looking && 1;
+  if (aim) { const f = L.k < 0.02 ? 1 : 1 - Math.exp(-dt * 3); L.to = L.to.map((v, i) => lerp(v, looking.to[i], f)); L.near = lerp(L.near, looking.near, f); }
+  L.k = calm ? (aim ? 1 : 0) : lerp(L.k, aim ? 1 : 0, 1 - Math.exp(-dt * 2.6)); world.look = L;
+
+  const show = s.clock < 0.34 ? 1 - clamp((s.clock - 0.2) / 0.14) : 0;
+  world.frame({ clock: s.clock, time: s.t, px: hand.x, py: hand.y, held: hand.held, words: words3d ? show : 0, sink: 235 * clamp((s.clock - 0.015) / 0.26) ** 1.5 });
+  if (s.live > dt && !s.seen) { s.seen = 1; root.classList.add('is-live'); }
+  if (s.seen === 1 && s.live > 1.15) { s.seen = 2; root.classList.add('is-staged'); }          // from here on the headline in the landscape speaks alone
+  movePlan(s.clock);
+  if (s.clock < 0.3) {
+    const { sun, heading } = world.now, b = Math.atan2(sun[0], -sun[2]) - heading;
+    dial.setAttribute('transform', `rotate(${(b * 57.3 + 180).toFixed(1)}) scale(1 ${clamp(0.35 / Math.max(sun[1], 0.05), 0.55, 1.25).toFixed(2)})`);
+  }
+
+  // stay smooth: give up resolution before frames, and the live model before both
+  if (s.live > 1.2 && raw > 0 && raw < 900 && !s.fixed) {
+    s.slow = lerp(s.slow, raw, 0.06); s.since += raw;
+    if (s.slow > 25 && s.since > 1300) {
+      if (world.q.dpr > 0.66) { world.q.dpr = Math.max(0.65, world.q.dpr * (s.slow > 60 ? 0.6 : 0.84)); world.resize(); s.slow = 16; } else if (s.slow > 70) { world = null; hang(); }
+      s.since = 0;
+    }
+  }
+}
+function run(now) { requestAnimationFrame(run); if (!state.manual) draw(now); }
+
+async function start() {
+  try { await Promise.race([document.fonts.load('400 expanded 80px Anek', 'Paving'), new Promise((r) => setTimeout(r, 2500))]); } catch { /* the fallback font will do */ }
+  await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20)));
+  try {
+    world = new World($('#world'), { dpr: Math.min(devicePixelRatio, small ? 1.75 : 1.5), samples: 4, shadow: small ? 2048 : 3072, taps: small ? 9 : 14, any: location.search.includes('draw=always') });
+    stand();
+    state.fresh = true;
+  } catch (e) { console.warn('The model could not start, so its pictures stand in for it.', e); world = null; hang(); }
+}
+let sizing = 0, wide = innerWidth;
+addEventListener('resize', () => { if (coarse && innerWidth === wide) { measure(); return; } wide = innerWidth; clearTimeout(sizing); sizing = setTimeout(() => { stand(); state.fresh = true; }, 120); });
+document.fonts?.ready.then(measure);
+requestAnimationFrame(run);
+start().then(() => {
+  if (location.hash) { const y = placeOf(location.hash.slice(1)); if (y) { scrollTo(0, y); state.clock = clockAt(y); } }
+});
+// for tests: draw one exact moment
+window.__sks = { state, hand, draw, goTo, get world() { return world; }, clockAt, stopAt, at: () => at };

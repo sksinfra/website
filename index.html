@@ -6,8 +6,7 @@
 <title>SKS Infra Projects</title>
 <meta name="description" content="SKS Infra Projects builds expressways, highways, bridges and flyovers, railway electrification, water and power transmission infrastructure across India, under EPC, HAM, BOT and item-rate contracts.">
 <link rel="canonical" href="https://sksinfraprojects.com/">
-<meta name="theme-color" content="#f3f7fa">
-<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#d9dde4">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SKS Infra Projects">
@@ -27,11 +26,10 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 
-<link rel="preload" href="assets/fonts/chakra-petch-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
-<!-- Whenever main.css changes, change the date after ?v= here and in the other pages (see README, "After changing the stylesheet"). -->
-<link rel="stylesheet" href="assets/css/main.css?v=2026-12-21">
+<link rel="preload" href="assets/fonts/anek-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/main.css?v=2026-12-21b">
 <link rel="modulepreload" href="assets/js/main.js">
+<link rel="modulepreload" href="assets/js/world/world.js">
 <script>document.documentElement.className = 'js';</script>
 
 <script type="application/ld+json">
@@ -54,523 +52,164 @@
   "knowsAbout": ["Expressways", "Highways", "Bridges and flyovers", "Railway electrification", "Water infrastructure", "Power transmission and distribution", "EPC", "Hybrid Annuity Model", "Build Operate Transfer"]
 }
 </script>
-<!-- The name Google shows for the site above each of its search results. Keep it the same as the page title and og:site_name. -->
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "SKS Infra Projects",
-  "alternateName": ["SKS Infra", "SKS Infra Projects Pvt. Ltd."],
-  "url": "https://sksinfraprojects.com/"
-}
-</script>
 </head>
 
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<!-- ================================================================== -->
-<!-- Navigation                                                          -->
-<!-- ================================================================== -->
-<header class="nav" data-nav>
-  <div class="container nav__bar">
-    <a class="nav__brand" href="#top" aria-label="SKS Infra Projects, home">
-      <img src="assets/img/logo-mark.svg" width="96" height="34" alt="">
-      <span>Infra Projects</span>
-    </a>
-    <nav class="nav__links" aria-label="Primary">
-      <a href="#projects">Projects</a>
-      <a href="#sectors">Sectors</a>
-      <a href="#presence">Presence</a>
-      <a href="#clients">Clients</a>
-      <a href="#delivery">Delivery</a>
-    </nav>
-    <a class="btn nav__cta" href="#contact">Get in touch</a>
-    <button class="btn nav__toggle" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
-  </div>
-  <nav class="nav__menu" id="menu" aria-label="Menu">
-    <ul class="container">
-      <li><a href="#projects">Projects</a></li>
-      <li><a href="#sectors">Sectors</a></li>
-      <li><a href="#presence">Presence</a></li>
-      <li><a href="#clients">Clients</a></li>
-      <li><a href="#delivery">Delivery</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul>
+<!-- The model: one landscape, drawn live behind the page. Everything it shows is built in assets/js/world/. -->
+<div class="world" data-plates="assets/media/model/" aria-hidden="true"><canvas id="world"></canvas></div>
+
+<header class="bar">
+  <a class="bar__brand" href="#top" aria-label="SKS Infra Projects, home">
+    <img class="on-light" src="assets/img/logo-lockup.svg" width="112" height="50" alt="">
+    <img class="on-dark" src="assets/img/logo-lockup-light.svg" width="112" height="50" alt="">
+  </a>
+  <nav class="bar__links" aria-label="Primary">
+    <a href="#about">Who we are</a>
+    <a href="#sectors">Sectors</a>
   </nav>
+  <a class="go go--small" href="#contact"><span>Get in touch</span></a>
+  <button class="bar__menu" type="button" aria-expanded="false" aria-controls="menu"><span>Menu</span><i aria-hidden="true"></i></button>
 </header>
+
+<div class="menu" id="menu" hidden>
+  <nav aria-label="Menu">
+    <a href="#about">Who we are</a>
+    <a href="#sectors">Sectors</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <a class="menu__mail" href="mailto:info@sksinfraprojects.com">info@sksinfraprojects.com</a>
+</div>
 
 <main id="main">
 
-<!-- ================================================================== -->
-<!-- Hero                                                                -->
-<!-- ================================================================== -->
+<!-- ============================ Hero ============================ -->
 <section class="hero" id="top" aria-labelledby="hero-title">
-  <div class="container hero__inner">
-    <!-- The drawing: a road laid slab by slab, which follows the pointer. It is drawn by assets/js/hairline/pave.js
-         and is shown only when scripts run. To put a photograph or film here instead, see README, "Hero picture". -->
-    <figure class="hero__field plate fig grid-field">
-      <div class="plate__stage" data-figure="pave"></div>
-    </figure>
-    <div class="hero__ledge">
-      <h1 id="hero-title"><span>Paving the way</span> <span>for future</span> <span>mobility</span></h1>
-      <div class="hero__copy">
-        <p class="lead">We build the infrastructure that moves India forward.</p>
-        <p class="hero__note">SKS Infra transforms ambitious visions into enduring assets: engineering progress, connecting communities and powering the future with precision, purpose and scale.</p>
-        <div class="hero__actions">
-          <a class="btn btn--primary" href="#sectors">Explore what we build</a>
-          <a class="btn" href="#partners">Work with us</a>
-        </div>
-      </div>
-    </div>
+  <h1 class="hero__title" id="hero-title" data-title><span>Paving the way</span> <span>for&nbsp;future mobility</span></h1>
+  <p class="hero__sun" data-sun>
+    <span class="for-mouse">Your pointer<br>moves the sun</span><span class="for-touch">Drag sideways<br>to move the sun</span>
+    <svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="27"/><g data-dial><path d="M28 28V9"/></g><circle class="dot" cx="28" cy="28" r="3.2"/></svg>
+  </p>
+  <a class="hero__down" href="#about" aria-label="Scroll to build the road"><i></i></a>
+  <div class="hero__words">
+    <p class="hero__lead">We build the infrastructure that moves India forward.</p>
+    <p>SKS Infra transforms ambitious visions into enduring assets – engineering progress, connecting communities and powering the future with precision, purpose and scale.</p>
+    <p class="hero__go"><a class="go" href="#sectors"><span>Explore what we build</span></a> <a class="lane" href="#contact">Work with us</a></p>
   </div>
 </section>
 
-<!-- ================================================================== -->
-<!-- Projects in progress                                                -->
-<!-- ================================================================== -->
-<section class="section section--s" id="projects" aria-labelledby="projects-title">
-  <div class="container">
-    <div class="head">
-      <h2 id="projects-title">Projects in progress</h2>
-      <p class="lead">A cross-section of the work our teams are executing for national and state authorities.</p>
-    </div>
-    <!-- One row per project. To add a project, copy a whole <li class="register__row"> block and change its text.
-         To add a photograph to a project, see README, "Project photographs". -->
-    <div class="register">
-      <div class="register__head" aria-hidden="true"><span>Project</span><span>Sector</span><span>Client</span><span>Location</span><span>Model or scope</span></div>
-      <ul>
-        <li class="register__row">
-          <div class="register__project">
-            <h3>Amritsar Bypass</h3>
-            <p>Four-lane greenfield bypass with upgradation of the Amritsar-Khemkaran road (NH-354), under Bharatmala Pariyojana.</p>
-          </div>
-          <dl class="register__meta">
-            <div><dt>Sector</dt><dd>Highways</dd></div>
-            <div><dt>Client</dt><dd>NHAI</dd></div>
-            <div><dt>Location</dt><dd>Punjab</dd></div>
-            <div><dt>Model</dt><dd>EPC</dd></div>
-          </dl>
-        </li>
-        <li class="register__row">
-          <div class="register__project">
-            <h3>Raebareli Ring Road, Phase II</h3>
-            <p>A four-lane ring road taking through traffic around Raebareli city.</p>
-          </div>
-          <dl class="register__meta">
-            <div><dt>Sector</dt><dd>Highways</dd></div>
-            <div><dt>Client</dt><dd>MoRTH</dd></div>
-            <div><dt>Location</dt><dd>Uttar Pradesh</dd></div>
-            <div><dt>Model</dt><dd>HAM</dd></div>
-          </dl>
-        </li>
-        <li class="register__row">
-          <div class="register__project">
-            <h3>Defence Industrial Corridor, Jhansi</h3>
-            <p>Internal road network and drainage for the General Bipin Rawat Defence Industrial Corridor.</p>
-          </div>
-          <dl class="register__meta">
-            <div><dt>Sector</dt><dd>Integrated Infrastructure</dd></div>
-            <div><dt>Client</dt><dd>UPEIDA</dd></div>
-            <div><dt>Location</dt><dd>Uttar Pradesh</dd></div>
-            <div><dt>Scope</dt><dd>Roads and drainage</dd></div>
-          </dl>
-        </li>
-        <li class="register__row">
-          <div class="register__project">
-            <h3>RDSS network strengthening</h3>
-            <p>HT and LT infrastructure loss-reduction works across Tarn Taran, Kapurthala, Sri Muktsar Sahib and Fazilka.</p>
-          </div>
-          <dl class="register__meta">
-            <div><dt>Sector</dt><dd>Transmission</dd></div>
-            <div><dt>Client</dt><dd>PSPCL</dd></div>
-            <div><dt>Location</dt><dd>Punjab</dd></div>
-            <div><dt>Scope</dt><dd>HT and LT networks</dd></div>
-          </dl>
-        </li>
-        <li class="register__row">
-          <div class="register__project">
-            <h3>Bhind Bypass, NH-552 Extension</h3>
-            <p>Ater realignment and Bhind bypass, built two-lane with paved shoulders.</p>
-          </div>
-          <dl class="register__meta">
-            <div><dt>Sector</dt><dd>Highways</dd></div>
-            <div><dt>Client</dt><dd>MoRTH</dd></div>
-            <div><dt>Location</dt><dd>Madhya Pradesh</dd></div>
-            <div><dt>Model</dt><dd>EPC</dd></div>
-          </dl>
-        </li>
-      </ul>
-    </div>
+<!-- ============================ Who we are ============================ -->
+<section class="creed" id="about" aria-labelledby="about-title">
+  <div class="creed__pin">
+    <h2 class="creed__text" id="about-title" data-paved>We are an infrastructure company built on one conviction: every project is a promise to the people it will serve. From national expressways to electrified rail corridors, from water networks to power lines, SKS Infra Projects carries that promise from concept to commissioning.</h2>
   </div>
 </section>
 
-<!-- ================================================================== -->
-<!-- Who we are                                                          -->
-<!-- ================================================================== -->
-<section class="section about" id="about" aria-labelledby="about-title">
-  <div class="container">
-    <h2 id="about-title">Who we are</h2>
-    <div class="cols">
-      <p class="about__statement">We are an infrastructure company built on one conviction: <em>every project is a promise to the people it will serve.</em> From national expressways to electrified rail corridors, from water networks to power lines, SKS Infra Projects carries that promise from concept to commissioning.</p>
-      <p class="about__aside">Headquartered in Agra with a corporate office in Noida, our teams are on site across India’s road, rail and power corridors, working for the authorities that plan the nation’s growth.</p>
-    </div>
-    <ul class="principles">
-      <li>
-        <h3>Engineering first</h3>
-        <p>Design, planning and method are settled before the first machine moves, so what gets built is what was promised.</p>
-      </li>
-      <li>
-        <h3>One accountable team</h3>
-        <p>Civil, structural, electrical and systems work run to a single programme, with nothing lost at the hand-offs.</p>
-      </li>
-      <li>
-        <h3>Built to be relied on</h3>
-        <p>Public infrastructure is judged over decades. We build, test and hand over with that horizon in mind.</p>
-      </li>
-    </ul>
-  </div>
-</section>
+<!-- ============================ Sectors ============================ -->
+<section class="route" id="sectors" aria-labelledby="sectors-title">
+  <div class="route__pin">
+    <header class="stop stop--intro" data-stop="0">
+      <h2 id="sectors-title"><span class="pave">One corridor.</span> <span class="pave">Every kind of</span> <span class="pave">infrastructure.</span></h2>
+      <p>Scroll to travel a single line through all seven sectors we work in.</p>
+    </header>
 
-<!-- ================================================================== -->
-<!-- What we build: the seven sectors                                    -->
-<!-- ================================================================== -->
-<section class="section section--l" id="sectors" aria-labelledby="sectors-title">
-  <div class="container cols">
-    <div class="sectors__head">
-      <h2 id="sectors-title">What we build</h2>
-      <p class="lead">Expressways, highways, bridges, railways, water and transmission infrastructure, built across India.</p>
-    </div>
-    <ul class="sectors__list">
-      <li class="sector">
-        <h3>Expressways</h3>
-        <div class="sector__body">
-          <p>Greenfield, access-controlled corridors engineered for speed, safety and decades of traffic.</p>
-          <ul class="sector__tags"><li>Greenfield alignments</li><li>Multi-lane carriageways</li><li>Interchanges and structures</li></ul>
-        </div>
-      </li>
-      <li class="sector">
-        <h3>Highways</h3>
-        <div class="sector__body">
-          <p>National and state highways, bypasses and ring roads that carry traffic through and around growing cities.</p>
-          <ul class="sector__tags"><li>Two-lane with paved shoulders to four-lane</li><li>Bypasses and ring roads</li><li>Widening and upgradation</li></ul>
-        </div>
-      </li>
-      <li class="sector">
-        <h3>Bridges &amp; Flyovers</h3>
-        <div class="sector__body">
-          <p>The structures that lift an alignment over rivers, railways and junctions.</p>
-          <ul class="sector__tags"><li>Major and minor bridges</li><li>Flyovers and viaducts</li><li>Vehicular underpasses</li></ul>
-        </div>
-      </li>
-      <li class="sector">
-        <h3>Railways</h3>
-        <div class="sector__body">
-          <p>Overhead electrification and traction power that let trains run faster and heavier.</p>
-          <ul class="sector__tags"><li>25 kV and 2×25 kV overhead equipment</li><li>Traction upgrades for higher speeds</li><li>Electrification of new and doubled lines</li></ul>
-        </div>
-      </li>
-      <li class="sector">
-        <h3>Water</h3>
-        <div class="sector__body">
-          <p>Networks that carry water to where it is needed, and take it safely away.</p>
-          <ul class="sector__tags"><li>Water supply networks</li><li>Pipelines and distribution</li><li>Stormwater drainage</li></ul>
-        </div>
-      </li>
-      <li class="sector">
-        <h3>Transmission</h3>
-        <div class="sector__body">
-          <p>Power networks strengthened from the substation to the last service line.</p>
-          <ul class="sector__tags"><li>HT and LT network infrastructure</li><li>Loss-reduction programmes</li><li>Transmission and distribution lines</li></ul>
-        </div>
-      </li>
-      <li class="sector">
-        <h3>Integrated Infrastructure</h3>
-        <div class="sector__body">
-          <p>Industrial corridors and townships where roads, drainage, utilities and power arrive as one programme.</p>
-          <ul class="sector__tags"><li>Industrial corridors</li><li>Internal roads and drainage</li><li>Utilities and power</li></ul>
-        </div>
-      </li>
-    </ul>
-  </div>
-</section>
-
-<!-- ================================================================== -->
-<!-- Where we work                                                       -->
-<!-- ================================================================== -->
-<section class="band band--ink" id="presence" aria-labelledby="presence-title">
-  <div class="container cols">
-    <div class="presence__copy">
-      <h2 id="presence-title">Where we work</h2>
-      <p class="lead">From Punjab to Odisha and Gujarat to West Bengal, our project teams are at work across the north, centre, west and east of the country, coordinated from Agra and Noida.</p>
-      <!-- Projects per state. To change a number, edit it here. The data-state numbers tie each row to the map
-           (see assets/js/presence.js), so leave those as they are. -->
-      <div class="states" data-states>
-        <div class="states__head" aria-hidden="true"><span>State</span><span>Projects</span></div>
-        <ul>
-          <li data-state="1"><span>Uttar Pradesh</span><span class="states__count">10<span class="visually-hidden"> projects</span></span></li>
-          <li data-state="2"><span>Punjab</span><span class="states__count">4<span class="visually-hidden"> projects</span></span></li>
-          <li data-state="3"><span>Madhya Pradesh</span><span class="states__count">4<span class="visually-hidden"> projects</span></span></li>
-          <li data-state="7"><span>Maharashtra</span><span class="states__count">4<span class="visually-hidden"> projects</span></span></li>
-          <li data-state="6"><span>Gujarat</span><span class="states__count">3<span class="visually-hidden"> projects</span></span></li>
-          <li data-state="4"><span>Haryana</span><span class="states__count">2<span class="visually-hidden"> projects</span></span></li>
-          <li data-state="8"><span>Bihar</span><span class="states__count">2<span class="visually-hidden"> projects</span></span></li>
-          <li data-state="5"><span>Rajasthan</span><span class="states__count">1<span class="visually-hidden"> project</span></span></li>
-          <li data-state="9"><span>West Bengal</span><span class="states__count">1<span class="visually-hidden"> project</span></span></li>
-          <li data-state="10"><span>Odisha</span><span class="states__count">1<span class="visually-hidden"> project</span></span></li>
+    <ol class="stops">
+      <li class="stop" data-stop="1">
+        <h3><span class="pave">Expressways</span></h3>
+        <p>Greenfield, access-controlled corridors engineered for speed, safety and decades of traffic.</p>
+        <ul class="looks">
+          <li><button type="button" data-look="2010,0,0,.5">Greenfield alignments</button></li>
+          <li><button type="button" data-look="1590,0,0,.58">Multi-lane carriageways</button></li>
+          <li><button type="button" data-look="1712,30,4,.42">Interchanges and structures</button></li>
         </ul>
-      </div>
-    </div>
-    <figure class="presence__figure">
-      <div class="map fig grid-field">
-        <div class="map__plan" data-map role="img" aria-label="Map of India highlighting the ten states where SKS Infra Projects has projects under way, with its offices in Agra and Noida"></div>
-      </div>
-      <figcaption>
-        <ul class="map__key">
-          <li><i></i>Offices</li>
-          <li><i class="k-project"></i>Projects</li>
+      </li>
+      <li class="stop" data-stop="2">
+        <h3><span class="pave">Highways</span></h3>
+        <p>National and state highways, bypasses and ring roads that carry traffic through and around growing cities.</p>
+        <ul class="looks">
+          <li><button type="button" data-look="2210,0,0,.56">Two-lane with paved shoulders to four-lane</button></li>
+          <li><button type="button" data-look="2320,150,8,.4">Bypasses and ring roads</button></li>
+          <li><button type="button" data-look="2590,0,0,.62">Widening and upgradation</button></li>
         </ul>
-        <p class="map__note">Schematic map for representation only; not to scale.</p>
-      </figcaption>
-    </figure>
+      </li>
+      <li class="stop" data-stop="3">
+        <h3><span class="pave">Bridges</span> <span class="pave">&amp; Flyovers</span></h3>
+        <p>The structures that lift an alignment over rivers, railways and junctions.</p>
+        <ul class="looks">
+          <li><button type="button" data-look="2800,0,-8,.42">Major and minor bridges</button></li>
+          <li><button type="button" data-look="2905,0,-2,.5">Flyovers and viaducts</button></li>
+          <li><button type="button" data-look="2690,4,-26,.4">Vehicular underpasses</button></li>
+        </ul>
+      </li>
+      <li class="stop" data-stop="4">
+        <h3><span class="pave">Railways</span></h3>
+        <p>Overhead electrification and traction power that let trains run faster and heavier.</p>
+        <ul class="looks">
+          <li><button type="button" data-look="3372,-50,6,.5">25 kV and 2×25 kV overhead equipment</button></li>
+          <li><button type="button" data-look="3368,-46,-1,.34">Traction upgrades for higher speeds</button></li>
+          <li><button type="button" data-look="3560,-50,0,.42">Electrification of new and doubled lines</button></li>
+        </ul>
+      </li>
+      <li class="stop" data-stop="5">
+        <h3><span class="pave">Water</span></h3>
+        <p>Networks that carry water to where it is needed, and take it safely away.</p>
+        <ul class="looks">
+          <li><button type="button" data-look="4000,196,24,.55">Water supply networks</button></li>
+          <li><button type="button" data-look="3850,33,-1,.6">Pipelines and distribution</button></li>
+          <li><button type="button" data-look="4030,114,-5,.5">Stormwater drainage</button></li>
+        </ul>
+      </li>
+      <li class="stop" data-stop="6">
+        <h3><span class="pave">Transmission</span></h3>
+        <p>Power networks strengthened from the substation to the last service line.</p>
+        <ul class="looks">
+          <li><button type="button" data-look="4318,-230,34,.36">HT and LT network infrastructure</button></li>
+          <li><button type="button" data-look="4400,-80,30,.4">Loss-reduction programmes</button></li>
+          <li><button type="button" data-look="4500,40,34,.5">Transmission and distribution lines</button></li>
+        </ul>
+      </li>
+      <li class="stop stop--dark" data-stop="7">
+        <h3><span class="pave">Integrated</span> <span class="pave">Infrastructure</span></h3>
+        <p>Industrial corridors and townships where roads, drainage, utilities and power arrive as one programme.</p>
+        <ul class="looks">
+          <li><button type="button" data-look="5130,86,4,.42">Industrial corridors</button></li>
+          <li><button type="button" data-look="5038,118,-4,.52">Internal roads and drainage</button></li>
+          <li><button type="button" data-look="5010,0,12,.6">Utilities and power</button></li>
+        </ul>
+      </li>
+    </ol>
+
+    <a class="lane route__skip" href="#contact">Skip the journey</a>
+
+    <nav class="line" aria-label="Sectors">
+      <svg class="line__map" aria-hidden="true"><path class="line__bed"/><path class="line__laid"/><circle class="line__front" r="5"/></svg>
+      <button type="button" data-go="1"><span>Expressways</span></button>
+      <button type="button" data-go="2"><span>Highways</span></button>
+      <button type="button" data-go="3"><span>Bridges &amp; Flyovers</span></button>
+      <button type="button" data-go="4"><span>Railways</span></button>
+      <button type="button" data-go="5"><span>Water</span></button>
+      <button type="button" data-go="6"><span>Transmission</span></button>
+      <button type="button" data-go="7"><span>Integrated Infrastructure</span></button>
+    </nav>
   </div>
 </section>
 
-<!-- ================================================================== -->
-<!-- Who we work for                                                     -->
-<!-- ================================================================== -->
-<section class="section" id="clients" aria-labelledby="clients-title">
-  <div class="container">
-    <div class="head">
-      <h2 id="clients-title">Who we work for</h2>
-      <p class="lead">Trusted by the institutions that build India.</p>
-    </div>
-    <!-- Logos are the property of their respective organisations and are shown to identify them as clients.
-         Files live in assets/img/clients/. -->
-    <ul class="clients">
-      <li><span class="clients__logo"><img src="assets/img/clients/nhai.png" width="108" height="71" alt="" loading="lazy" decoding="async"></span><span class="clients__name">National Highways Authority of India</span></li>
-      <li><span class="clients__logo"><img src="assets/img/clients/morth.png" width="131" height="59" alt="" loading="lazy" decoding="async"></span><span class="clients__name">Ministry of Road Transport &amp; Highways</span></li>
-      <li><span class="clients__logo"><img src="assets/img/clients/indian-railways.png" width="76" height="76" alt="" loading="lazy" decoding="async"></span><span class="clients__name">Indian Railways</span></li>
-      <li><span class="clients__logo"><img src="assets/img/clients/rvnl.png" width="201" height="39" alt="" loading="lazy" decoding="async"></span><span class="clients__name">Rail Vikas Nigam Limited</span></li>
-      <li><span class="clients__logo"><img src="assets/img/clients/ircon.png" width="155" height="50" alt="" loading="lazy" decoding="async"></span><span class="clients__name">Ircon International Limited</span></li>
-      <li><span class="clients__logo"><img src="assets/img/clients/upeida.png" width="113" height="69" alt="" loading="lazy" decoding="async"></span><span class="clients__name">Uttar Pradesh Expressways Industrial Development Authority</span></li>
-      <li><span class="clients__logo"><img src="assets/img/clients/pspcl.png" width="146" height="53" alt="" loading="lazy" decoding="async"></span><span class="clients__name">Punjab State Power Corporation Limited</span></li>
-      <li><span class="clients__logo clients__logo--text" aria-hidden="true">State PWDs</span><span class="clients__name">State Public Works Departments</span></li>
-    </ul>
+<!-- ============================ Contact ============================ -->
+<section class="night" id="contact" aria-labelledby="contact-title">
+  <div class="night__words">
+    <h2 id="contact-title" data-pave-in><span class="pave">Let’s build</span> <span class="pave">what’s next.</span></h2>
+    <p>Have a project, a partnership or a question in mind? Share the details and our team will get back to you.</p>
+    <p><a class="go go--light" href="mailto:info@sksinfraprojects.com"><span>info@sksinfraprojects.com</span></a></p>
   </div>
-</section>
-
-<!-- ================================================================== -->
-<!-- How we deliver: the four contract models                            -->
-<!-- ================================================================== -->
-<section class="section section--l" id="delivery" aria-labelledby="delivery-title">
-  <div class="container">
-    <div class="head head--stack">
-      <h2 id="delivery-title">How we deliver</h2>
-      <p class="lead">Public infrastructure is procured in different ways. We are structured to deliver under each of them, taking on as much of the asset’s life as the project calls for.</p>
-    </div>
-    <!-- Each model lists who carries each stage. data-level is "full" (SKS), "shared" or "none" (the authority)
-         and sets the line drawn over the stage. -->
-    <div class="models">
-      <article class="model" id="panel-epc" aria-labelledby="tab-epc">
-        <h3 id="tab-epc">EPC</h3>
-        <p class="model__full">Engineering, Procurement &amp; Construction</p>
-        <p class="model__claim">A finished asset for a fixed price.</p>
-        <p class="model__text">One lump-sum contract for the complete facility. We carry design, procurement and construction, and hand over infrastructure that is ready to open, then stand behind it through the maintenance period.</p>
-        <dl class="carry">
-          <div data-level="full"><dt>Design</dt><dd>SKS</dd></div>
-          <div data-level="none"><dt>Finance</dt><dd>Authority</dd></div>
-          <div data-level="full"><dt>Build</dt><dd>SKS</dd></div>
-          <div data-level="shared"><dt>Operate &amp; maintain</dt><dd>Maintenance period</dd></div>
-        </dl>
-        <p class="model__scope"><b>Our scope:</b> design, procurement, construction, maintenance period</p>
-      </article>
-      <article class="model" id="panel-ham" aria-labelledby="tab-ham">
-        <h3 id="tab-ham">HAM</h3>
-        <p class="model__full">Hybrid Annuity Model</p>
-        <p class="model__claim">Shared funding. Long-term accountability.</p>
-        <p class="model__text">A public-private partnership in which construction is part-funded by the authority and part by us. We then operate and maintain the road through the concession and are paid in annuities, so quality is our long-term interest too.</p>
-        <dl class="carry">
-          <div data-level="full"><dt>Design</dt><dd>SKS</dd></div>
-          <div data-level="shared"><dt>Finance</dt><dd>Shared</dd></div>
-          <div data-level="full"><dt>Build</dt><dd>SKS</dd></div>
-          <div data-level="full"><dt>Operate &amp; maintain</dt><dd>SKS</dd></div>
-        </dl>
-        <p class="model__scope"><b>Our scope:</b> design, part-finance, construction, operation and maintenance</p>
-      </article>
-      <article class="model" id="panel-bot" aria-labelledby="tab-bot">
-        <h3 id="tab-bot">BOT</h3>
-        <p class="model__full">Build, Operate, Transfer</p>
-        <p class="model__claim">We finance it, build it, run it and hand it back.</p>
-        <p class="model__text">We raise the capital, build the asset and operate it across the concession period before transferring it to the authority in the condition the agreement requires.</p>
-        <dl class="carry">
-          <div data-level="full"><dt>Design</dt><dd>SKS</dd></div>
-          <div data-level="full"><dt>Finance</dt><dd>SKS</dd></div>
-          <div data-level="full"><dt>Build</dt><dd>SKS</dd></div>
-          <div data-level="full"><dt>Operate &amp; maintain</dt><dd>SKS</dd></div>
-        </dl>
-        <p class="model__scope"><b>Our scope:</b> design, finance, construction, operation and maintenance, transfer</p>
-      </article>
-      <article class="model" id="panel-item" aria-labelledby="tab-item">
-        <h3 id="tab-item">Item-rate</h3>
-        <p class="model__full">Measured works at unit rates</p>
-        <p class="model__claim">The authority’s design, executed precisely.</p>
-        <p class="model__text">Works measured and paid at agreed unit rates against the client’s drawings and bill of quantities. For projects where the scope is defined and disciplined execution is what matters.</p>
-        <dl class="carry">
-          <div data-level="none"><dt>Design</dt><dd>Authority</dd></div>
-          <div data-level="none"><dt>Finance</dt><dd>Authority</dd></div>
-          <div data-level="full"><dt>Build</dt><dd>SKS</dd></div>
-          <div data-level="none"><dt>Operate &amp; maintain</dt><dd>Authority</dd></div>
-        </dl>
-        <p class="model__scope"><b>Our scope:</b> construction to the authority’s design</p>
-      </article>
-    </div>
-    <div class="models__key">
-      <p>Who carries what</p>
-      <ul>
-        <li><i></i>SKS</li>
-        <li><i class="k-shared"></i>Shared</li>
-        <li><i class="k-none"></i>Authority</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<!-- ================================================================== -->
-<!-- Work with us                                                        -->
-<!-- ================================================================== -->
-<section class="section" id="partners" aria-labelledby="partners-title">
-  <div class="container cols">
-    <div class="doors__head">
-      <h2 id="partners-title">Work with us</h2>
-      <p class="lead">Evaluating a bid, assembling a consortium, financing a concession or planning a career: start here.</p>
-    </div>
-    <ul class="doors">
-      <li>
-        <a class="door" href="mailto:info@sksinfraprojects.com?subject=Credentials%20request">
-          <h3>Government and public clients</h3>
-          <p>Bid evaluation runs on facts. Ask for our experience certificates, technical capability statements and project references.</p>
-          <span class="door__cta">Request credentials</span>
-        </a>
-      </li>
-      <li>
-        <a class="door" href="mailto:info@sksinfraprojects.com?subject=Partnership%20enquiry">
-          <h3>Joint venture and consortium partners</h3>
-          <p>We partner on large and specialised bids across roads, rail and power, and we bring execution strength to the table.</p>
-          <span class="door__cta">Propose a partnership</span>
-        </a>
-      </li>
-      <li>
-        <a class="door" href="mailto:info@sksinfraprojects.com?subject=Investor%20and%20lender%20enquiry">
-          <h3>Investors and lenders</h3>
-          <p>Annuity and concession projects reward disciplined delivery and clear reporting. Speak to us about our pipeline.</p>
-          <span class="door__cta">Start a conversation</span>
-        </a>
-      </li>
-      <li>
-        <a class="door" href="mailto:info@sksinfraprojects.com?subject=Careers">
-          <h3>Engineers and site leaders</h3>
-          <p>If you want your work to be measured in kilometres opened and corridors energised, we would like to hear from you.</p>
-          <span class="door__cta">Send your CV</span>
-        </a>
-      </li>
-    </ul>
-  </div>
-</section>
-
-<!-- ================================================================== -->
-<!-- Get in touch                                                        -->
-<!-- ================================================================== -->
-<section class="section section--l" id="contact" aria-labelledby="contact-title">
-  <div class="container cols">
-    <div class="contact__copy">
-      <h2 id="contact-title">Get in touch</h2>
-      <p class="lead">Have a project, a partnership or a question in mind? Share the details and our team will get back to you.</p>
-      <div class="offices">
-        <div>
-          <h3 id="office-title">Head office</h3>
-          <address>SKS Infra Projects Pvt. Ltd.<br>21, Bagh Farzana, Civil Line,<br>Agra&nbsp;-&nbsp;282002, Uttar Pradesh, India</address>
-        </div>
-        <div>
-          <h3>Corporate office</h3>
-          <p>Noida, Uttar Pradesh, India</p>
-        </div>
-        <div>
-          <h3>Email</h3>
-          <p><a href="mailto:info@sksinfraprojects.com">info@sksinfraprojects.com</a></p>
-        </div>
-      </div>
-    </div>
-
-    <!-- The site has no server of its own. With data-endpoint left empty, "Send enquiry" opens the visitor's
-         email app with the message filled in. To have enquiries delivered directly, put a form service
-         URL in data-endpoint (see README, "Contact form"). -->
-    <form class="form" data-contact-form data-endpoint="" data-to="info@sksinfraprojects.com" action="mailto:info@sksinfraprojects.com" method="post" enctype="text/plain">
-      <div class="field">
-        <label for="cf-name">Name</label>
-        <input id="cf-name" name="name" type="text" autocomplete="name" required maxlength="80" aria-describedby="cf-name-err" data-error="Please enter your name.">
-        <p class="field__error" id="cf-name-err" hidden></p>
-      </div>
-      <div class="field">
-        <label for="cf-email">Email</label>
-        <input id="cf-email" name="email" type="email" autocomplete="email" required maxlength="120" aria-describedby="cf-email-err" data-error="Please enter a valid email address.">
-        <p class="field__error" id="cf-email-err" hidden></p>
-      </div>
-      <div class="field field--area">
-        <label for="cf-message">Message</label>
-        <textarea id="cf-message" name="message" rows="5" required maxlength="1500" aria-describedby="cf-message-err" data-error="Please tell us how we can help."></textarea>
-        <p class="field__error" id="cf-message-err" hidden></p>
-      </div>
-      <div class="check">
-        <input id="cf-consent" name="consent" type="checkbox" value="yes" required aria-describedby="cf-consent-err" data-error="Please tick the box so that we can reply to you.">
-        <label for="cf-consent">I agree to SKS Infra Projects using the details I have shared to respond to my enquiry, as described in the <a href="/privacy" target="_blank" rel="noopener">privacy policy<span class="visually-hidden"> (opens in a new tab)</span></a>.</label>
-        <p class="field__error" id="cf-consent-err" hidden></p>
-      </div>
-      <div class="form__actions">
-        <button class="btn btn--primary" type="submit">Send enquiry</button>
-        <p class="form__status" role="status" aria-live="polite"></p>
-      </div>
-    </form>
+  <div class="night__offices">
+    <div><h3>Head office</h3><address>21, Bagh Farzana, Civil Line,<br>Agra - 282002, Uttar Pradesh</address></div>
+    <div><h3>Corporate office</h3><address>Noida, Uttar Pradesh</address></div>
   </div>
 </section>
 
 </main>
 
-<footer class="footer band--ink">
-  <div class="container">
-    <div class="footer__grid">
-      <div class="footer__brand">
-        <img src="assets/img/logo-lockup-light.svg" width="210" height="94" alt="SKS Infra Projects Pvt. Ltd." loading="lazy">
-        <p class="footer__tagline">Paving the way for future mobility</p>
-      </div>
-      <div class="footer__colophon">
-        <p>Expressways, highways, bridges, railways, water and transmission infrastructure, built across India.</p>
-        <p>Head office: 21, Bagh Farzana, Civil Line, Agra&nbsp;-&nbsp;282002<br>Corporate office: Noida, Uttar Pradesh</p>
-        <p><a href="mailto:info@sksinfraprojects.com">info@sksinfraprojects.com</a></p>
-      </div>
-      <nav class="footer__nav" aria-label="Footer">
-        <ul>
-          <li><a href="#about">Who we are</a></li>
-          <li><a href="#sectors">Sectors</a></li>
-          <li><a href="#projects">Projects</a></li>
-          <li><a href="#presence">Presence</a></li>
-          <li><a href="#clients">Clients</a></li>
-          <li><a href="#delivery">Delivery models</a></li>
-          <li><a href="#partners">Work with us</a></li>
-          <li><a href="/privacy">Privacy policy</a></li>
-        </ul>
-      </nav>
-    </div>
-    <div class="footer__legal">
-      <p>© 2026 SKS Infra Projects Pvt. Ltd. All rights reserved.</p>
-      <p>Map boundaries: DataMeet India community, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.</p>
-      <a class="footer__top" href="#top">Back to top</a>
-    </div>
-  </div>
-</footer>
-
-<!-- The drawing engine (Hairline, MIT licence: assets/js/hairline/LICENSE.txt), then the site's own script. -->
-<script src="assets/js/hairline/kernel.js" defer></script>
 <script type="module" src="assets/js/main.js"></script>
 </body>
 </html>
