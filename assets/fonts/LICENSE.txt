@@ -1,9 +1,11 @@
 Fonts in this folder are distributed under the SIL Open Font License 1.1.
 
-mona-sans-latin-var.woff2  — Mona Sans, Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans)
-geist-mono-latin-var.woff2 — Geist Mono, Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+chakra-petch-latin-600.woff2   — Chakra Petch, Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch)
+ibm-plex-sans-latin-400.woff2  — IBM Plex Sans, Copyright 2019 IBM Corp. (https://github.com/IBM/plex)
+ibm-plex-sans-latin-500.woff2  — IBM Plex Sans, Copyright 2019 IBM Corp. (https://github.com/IBM/plex)
+ibm-plex-mono-latin-500.woff2  — IBM Plex Mono, Copyright 2017 IBM Corp. (https://github.com/IBM/plex)
 
-Both files are Latin subsets packaged by Fontsource (https://fontsource.org).
+All four files are Latin subsets packaged by Fontsource (https://fontsource.org).
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

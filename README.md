@@ -11,15 +11,15 @@ It is a plain static site: no build step, no framework, no third-party scripts. 
 | `index.html` | The landing page: all copy lives here. |
 | `privacy.html` | The privacy policy, published at `/privacy`. |
 | `404.html` | Shown for any address that does not exist. |
-| `assets/css/main.css` | The whole design system (colours, type, layout, motion). |
-| `assets/js/main.js` | Page behaviour: navigation, scroll effects, tabs, project rail. |
-| `assets/js/world.js` | The line-drawn "corridor" that the hero and the sectors section fly through. |
-| `assets/js/renderer.js` | Draws that corridor onto a canvas. |
+| `design.md` | The design system in one page: what the look is built from, and whose tools it uses. |
+| `assets/css/main.css` | The one stylesheet for all three pages (colours, type, layout). |
+| `assets/js/main.js` | Page behaviour: the menu, the hero drawing, the states list and map, the contact form. |
+| `assets/js/hairline/` | The hero drawing: `pave.js` is the highway figure, `kernel.js` is the Hairline drawing engine (unchanged, MIT, see `LICENSE.txt` there). |
 | `assets/js/presence.js` | The India map: **project sites and corridors are listed here**. |
 | `assets/js/map-data.js` | Generated map geometry. Do not edit by hand. |
 | `assets/img/` | Logo files, favicons, social share image. |
 | `assets/img/clients/` | Logos of the authorities shown in the Clients section. |
-| `assets/fonts/` | Mona Sans and Geist Mono (SIL Open Font License, see `LICENSE.txt` there). |
+| `assets/fonts/` | Chakra Petch, IBM Plex Sans and IBM Plex Mono (SIL Open Font License, see `LICENSE.txt` there). |
 | `assets/media/` | Empty for now: photographs and video go here. |
 
 ## Preview on your own computer
@@ -36,11 +36,11 @@ The privacy policy is at http://localhost:8000/privacy.html in this preview. The
 
 ### Text
 
-All wording is in `index.html`. Each section is marked with a comment banner, in page order: `Hero`, `Who we are`, `Sectors`, `Projects`, `Presence`, `Clients`, `Delivery models`, `Work with us`, `Contact`.
+All wording is in `index.html`, in page order: the hero, Projects in progress, Who we are, What we build, Where we work, Who we work for, How we deliver, Work with us, Get in touch.
 
 ### Contact details
 
-The head-office card in the Contact section shows the Agra address, the email address `info@sksinfraprojects.com` and the Noida corporate office. To add a phone number, copy one `<li>…</li>` block inside `office__list` in `index.html` and change the heading and text. The same details appear in the footer and in the first `application/ld+json` block near the top of the file (which search engines read), so update all three together. The second, shorter block gives the name Google shows for the site in its results; it should always match the page title. To change the email address, find and replace it throughout `index.html`.
+The Contact section shows the Agra head office, the Noida corporate office and the email address `info@sksinfraprojects.com`. To add a phone number, copy one `<div>…</div>` block inside `offices` in `index.html` and change the heading and text. The same details appear in the footer and in the first `application/ld+json` block near the top of the file (which search engines read), so update all three together. The second, shorter block gives the name Google shows for the site in its results; it should always match the page title. To change the email address, find and replace it throughout `index.html`.
 
 ### Contact form
 
@@ -68,46 +68,31 @@ The page needs no script, and prints or saves as a PDF as a plain document.
 
 Browsers keep a copy of `assets/css/main.css` for a while after a visit. If the file changes and the pages still point at the same address, someone who visited recently can be shown a new page drawn with the old styles, which looks broken.
 
-So whenever `main.css` changes, also change the date after `?v=` in the stylesheet line near the top of **both** `index.html` and `privacy.html`:
+So whenever `main.css` changes, also change the date after `?v=` in the stylesheet line near the top of **all three** pages (`index.html`, `privacy.html` and `404.html`):
 
 ```html
-<link rel="stylesheet" href="assets/css/main.css?v=2026-11-20">
+<link rel="stylesheet" href="assets/css/main.css?v=2026-12-21">
 ```
 
-Use the day's date, and add a letter for a second change on the same day (`2026-11-20b`). The new address makes every browser fetch the new file together with the new page.
+Use the day's date, and add a letter for a second change on the same day (`2026-12-21b`). The new address makes every browser fetch the new file together with the new page.
 
 ### Client logos
 
 Each tile in the Clients section is one `<li>` with an image from `assets/img/clients/`. To replace a logo, save the new file over the old one (same name) and update the `width` and `height` on its `<img>` so that it sits comfortably beside the others (roughly 110 to 200 wide and 40 to 76 tall). Vector (SVG) or large PNG files give the sharpest result. The logos belong to their respective organisations; check that you have their consent to display them.
 
-### Adding project photographs
+### The hero drawing
 
-Each project card shows a still from the animated film until a photograph is supplied. To use a photograph, save it in `assets/media/projects/` and put an image tag inside that card's `card__media` block:
+The blue plate at the top of the home page (and on the not-found page) is a line drawing of a highway being laid bay by bay. It follows the pointer: the bays behind it lie in place, the green one is being set down, the ones ahead hang over their footprints. It is drawn by `assets/js/hairline/pave.js` on the Hairline engine and is never captioned as a project.
 
-```html
-<div class="card__media">
-  <img src="assets/media/projects/amritsar-bypass.jpg" alt="Amritsar Bypass under construction" loading="lazy">
-  <span class="card__tag">Highways</span>
-</div>
-```
-
-Landscape images around 1600 x 1300 pixels work best. Remove the `<div class="stage">…</div>` line from the card when you add the image.
-
-### Adding a hero video
-
-Save the film as `assets/media/hero.mp4` (10 to 20 seconds, 1920 x 1080, under about 6 MB, no sound) with a still frame as `assets/media/hero.jpg`, then add this as the first line inside `<div class="hero__media">` in `index.html`:
+When a photograph of the company's own work is available, it can take the plate's place: save it as `assets/media/hero.jpg` (landscape, about 2600 x 1000 pixels) and replace the `<div class="plate__stage" …></div>` line inside the hero's `<figure>` in `index.html` with:
 
 ```html
-<video class="hero__video" autoplay muted loop playsinline poster="assets/media/hero.jpg">
-  <source src="assets/media/hero.mp4" type="video/mp4">
-</video>
+<img src="assets/media/hero.jpg" alt="Describe what the photograph shows" style="width:100%;height:100%;object-fit:cover">
 ```
 
-The animated corridor switches itself off when a video is present.
+### Adding a project to the register
 
-### Adding a project card
-
-Copy one `<article class="card">…</article>` block in the Projects section and change the text. `data-still` picks the artwork: `bypass`, `ring`, `hills`, `corridor`, `rail`, `rail2` or `power`.
+Projects in progress is a list. Copy one `<li class="register__row">…</li>` block in `index.html` and change the name, the line under it and the four details (sector, client, location, model or scope).
 
 ### Updating the map and the project counts
 
@@ -123,6 +108,7 @@ The browser-tab icon is separate and lives at the top level of the site: `favico
 
 ## Notes
 
-- **Accessibility:** the page respects the "reduce motion" system setting (the film holds on still frames), works with a keyboard, and reads correctly with scripts switched off.
-- **Performance:** nothing is loaded from other websites. The film adapts its quality to the device.
+- **Accessibility:** the pages respect the "reduce motion" system setting (the hero drawing holds still), work with a keyboard, and read correctly with scripts switched off.
+- **Performance:** nothing is loaded from other websites.
+- **Design:** see `design.md` for the system and the credits of the tools it was made with.
 - **Map:** boundary data is from the DataMeet India community (CC BY 4.0) and follows the Survey of India depiction. The map is schematic and not to scale.

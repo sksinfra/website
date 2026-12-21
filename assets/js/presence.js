@@ -1,25 +1,25 @@
 /*
- * Presence map: a dot-lattice India showing where SKS Infra Projects is at work.
+ * Presence map: a line drawing of India showing where SKS Infra Projects is at work.
  * Geometry comes from map-data.js; everything below is plain latitude / longitude.
  *
  * The map carries no project names and no sector colours. Every project is one
- * mark in one colour: a corridor project is a fine line with a small dot at each
- * end, a single-site project is one small dot. The two offices are labelled.
+ * mark in one colour: a corridor project is a line with a small dot at each
+ * end, a single-site project is one dot. The two offices are labelled.
  *
  * To add a single-site project:  add [lat, lon, state] to SITES
  * To add a corridor project:     add [[states it runs through], [[lat, lon], ...]] to CORRIDORS
  *                                (a project with more than one leg lists each leg in turn)
  * `state` is one of the constants below (the 1-based index into MAP.states).
- * The number shown beside each state lives in index.html, in the Presence section.
+ * The number shown beside each state lives in index.html, in the "Where we work" section.
  */
 import { MAP } from './map-data.js';
 
 const UP = 1, PB = 2, MP = 3, HR = 4, RJ = 5, GJ = 6, MH = 7, BR = 8, WB = 9, OD = 10;
 
-/* name, lat, lon, role, label offset (map units) */
+/* name, lat, lon, role, where its label sits on the map (map units, in the empty ground north-east of the outline) */
 export const OFFICES = [
-  ['Agra', 27.18, 78.01, 'Head office', [205, -150]],
-  ['Noida', 28.57, 77.33, 'Corporate office', [-165, -96]],
+  ['Agra', 27.18, 78.01, 'Head office', [540, 262]],
+  ['Noida', 28.57, 77.33, 'Corporate office', [540, 168]],
 ];
 
 export const SITES = [
@@ -50,6 +50,8 @@ export const CORRIDORS = [
 
 const NS = 'http://www.w3.org/2000/svg';
 const D2R = Math.PI / 180;
+/* the drawing's frame, in map units: the outline with a margin around it */
+const VIEW = { x: -40, y: -24, w: MAP.w + 80, h: MAP.h + 48 };
 
 export function project(lat, lon) {
   const { n, F, rho0, lam0, minx, maxy, scale } = MAP.proj;
@@ -64,107 +66,74 @@ const el = (tag, attrs, parent) => {
   if (parent) parent.appendChild(node);
   return node;
 };
-const dot = (p) => `M${p[0].toFixed(1)} ${p[1].toFixed(1)}h0`;
+const at = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+/* a zero-length stroke: with a round or square cap it draws a dot that keeps its size at any scale */
+const dot = (p) => `M${at(p)}h0`;
 
 /* smooth path through points (Catmull-Rom -> cubic Bezier) */
 function curve(pts) {
-  if (pts.length < 3) return 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
-  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  if (pts.length < 3) return 'M' + pts.map(at).join('L');
+  let d = `M${at(pts[0])}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
     const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
     const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    d += `C${at(c1)} ${at(c2)} ${at(p2)}`;
   }
   return d;
 }
 
-export function mountMap(root, { reduce = false } = {}) {
-  const svg = el('svg', { viewBox: `-40 -24 ${MAP.w + 80} ${MAP.h + 48}`, 'aria-hidden': 'true', focusable: 'false' });
+export function mountMap(root) {
+  const svg = el('svg', { viewBox: `${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`, 'aria-hidden': 'true', focusable: 'false' });
+
+  /* the ten states, then the national outline over them */
+  const stateEls = MAP.stateOutlines.map((d) => el('path', { class: 'map-state', d }, svg));
   el('path', { class: 'map-outline', d: MAP.outline }, svg);
 
-  /* the lattice, grouped by state so a whole state can light up at once */
-  const groups = MAP.states.map(() => '');
-  let base = '';
-  MAP.rows.forEach((row, r) => {
-    const y = (r + 0.5) * MAP.dy;
-    const x0 = (r % 2 ? MAP.dx / 2 : 0) + MAP.dx / 4;
-    for (let c = 0; c < row.length; c++) {
-      const ch = row[c];
-      if (ch === '.') continue;
-      const seg = dot([x0 + c * MAP.dx, y]);
-      if (ch === '0') base += seg; else groups[parseInt(ch, 36) - 1] += seg;
-    }
-  });
-  el('path', { class: 'map-dots map-dots--base', d: base, 'stroke-width': (MAP.dy * 0.34).toFixed(2) }, svg);
-  const stateEls = MAP.states.map((name, i) => {
-    const g = el('g', {}, svg);
-    const outline = el('path', { class: 'map-state-outline', d: MAP.stateOutlines[i] }, g);
-    const dots = el('path', { class: 'map-dots map-dots--state', d: groups[i], 'stroke-width': (MAP.dy * 0.42).toFixed(2) }, g);
-    return { outline, dots };
-  });
-
   /* projects */
-  const marks = [], lines = [];
-  CORRIDORS.forEach(([states, ...legs], i) => {
+  const marks = [];
+  for (const [states, ...legs] of CORRIDORS) {
     const g = el('g', { class: 'map-project' }, svg);
     let ends = '';
     for (const leg of legs) {
       const pts = leg.map(([lat, lon]) => project(lat, lon));
-      const line = el('path', { class: 'map-corridor', d: curve(pts), pathLength: 1 }, g);
-      if (!reduce) {
-        /* drawn in from one end once the map scrolls into view */
-        line.style.strokeDasharray = '1 2';
-        line.style.strokeDashoffset = 1;
-        line.style.transition = `stroke-dashoffset 1.5s cubic-bezier(.16,1,.3,1) ${(0.35 + i * 0.06).toFixed(2)}s`;
-        lines.push(line);
-      }
+      el('path', { class: 'map-corridor', d: curve(pts) }, g);
       ends += dot(pts[0]) + dot(pts[pts.length - 1]);
     }
     el('path', { class: 'map-node', d: ends }, g);
     marks.push({ node: g, states });
-  });
+  }
   for (const [lat, lon, state] of SITES) {
     marks.push({ node: el('path', { class: 'map-node map-node--site', d: dot(project(lat, lon)) }, svg), states: [state] });
   }
 
-  /* offices: a white dot with a slow pulse, and a label on a leader line */
-  const chips = [];
-  for (const [name, lat, lon, role, [dx, dy]] of OFFICES) {
-    const [x, y] = project(lat, lon);
-    const chip = el('g', { class: 'map-chip' }, svg);
-    const cx = x + dx, cy = y + dy;
-    el('line', { x1: x.toFixed(1), y1: y.toFixed(1), x2: cx.toFixed(1), y2: cy.toFixed(1) }, chip);
-    const rect = el('rect', {}, chip);
-    const text = el('text', { x: cx.toFixed(1), y: cy.toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, chip);
-    text.textContent = name + '  ';
-    el('tspan', {}, text).textContent = role.toUpperCase();
-    chips.push([text, rect, cx, cy]);
-    const g = el('g', { class: 'map-office', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, svg);
-    if (!reduce) { el('circle', { class: 'map-ring', r: 6 }, g); el('circle', { class: 'map-ring map-ring--2', r: 6 }, g); }
-    el('circle', { r: 5.5 }, g);
+  /* offices: a square marker, and a label at the end of a leader line */
+  const labels = [];
+  for (const [name, lat, lon, role, [lx, ly]] of OFFICES) {
+    const p = project(lat, lon);
+    el('path', { class: 'map-leader', d: `M${at(p)}L${at([lx - 30, ly])}L${at([lx, ly])}` }, svg);
+    el('path', { class: 'map-office map-office--halo', d: dot(p) }, svg);
+    el('path', { class: 'map-office', d: dot(p) }, svg);
+    const label = document.createElement('span');
+    label.className = 'map__label';
+    label.style.left = `${(((lx - VIEW.x) / VIEW.w) * 100).toFixed(2)}%`;
+    label.style.top = `${(((ly - VIEW.y) / VIEW.h) * 100).toFixed(2)}%`;
+    label.append(name, ' ');
+    const sub = document.createElement('span');
+    sub.textContent = role;
+    label.append(sub);
+    labels.push(label);
   }
 
-  root.appendChild(svg);
-  /* size each label to its text now that it is in the document */
-  for (const [text, rect, cx, cy] of chips) {
-    const size = parseFloat(getComputedStyle(text).fontSize) || 21;
-    const w = text.getComputedTextLength() + size * 1.6, h = size * 1.8;
-    rect.setAttribute('x', (cx - w / 2).toFixed(1)); rect.setAttribute('y', (cy - h / 2).toFixed(1));
-    rect.setAttribute('width', w.toFixed(1)); rect.setAttribute('height', h.toFixed(1)); rect.setAttribute('rx', (h / 2).toFixed(1));
-  }
+  root.append(svg, ...labels);
 
   let active = 0;
+  /* picks one state out (1-based, as in MAP.states); 0 shows them all alike */
   function setActive(i) {
     if (i === active) return;
     active = i;
-    root.classList.toggle('has-active', i > 0);
-    stateEls.forEach((s, k) => { const on = k + 1 === i; s.dots.classList.toggle('is-on', on); s.outline.classList.toggle('is-on', on); });
+    stateEls.forEach((s, k) => s.classList.toggle('is-on', k + 1 === i));
     marks.forEach((m) => m.node.classList.toggle('is-off', i > 0 && !m.states.includes(i)));
   }
-  function reveal() {
-    root.classList.add('is-ready');
-    lines.forEach((line) => { line.style.strokeDashoffset = 0; });
-  }
-  return { setActive, reveal, get active() { return active; } };
+  return { setActive, get active() { return active; } };
 }
