@@ -113,10 +113,10 @@ export class World {
     const gl = this.gl, W = Math.max(2, Math.round(w * this.q.dpr)), H = Math.max(2, Math.round(h * this.q.dpr));
     if (this.w === W && this.h === H) return;
     this.w = this.canvas.width = W; this.h = this.canvas.height = H;
-    for (const t of [this.scene, this.half, this.half2, this.g1, this.g1b, this.g2, this.g2b]) t && t.free();
+    for (const t of [this.scene, this.half, this.half2, this.g1, this.g1b, this.g1c, this.g2, this.g2b]) t && t.free();
     this.scene = sceneTarget(gl, W, H, this.q.samples);
     const T = (k) => target(gl, Math.max(2, Math.ceil(W / k)), Math.max(2, Math.ceil(H / k)));
-    this.half = T(2); this.half2 = T(2); this.g1 = T(4); this.g1b = T(4); this.g2 = T(12); this.g2b = T(12);
+    this.half = T(2); this.half2 = T(2); this.g1 = T(4); this.g1b = T(4); this.g1c = T(4); this.g2 = T(12); this.g2b = T(12);
   }
 
   /** Where the camera, the sun and the air are at clock c, with the pointer (px, py in -1..1; held: how firmly it has the sun) and the frame's shape. */
@@ -220,11 +220,11 @@ export class World {
     const twice = (src, a, b, k = 1) => { pass(pr.blur, b, { uTex: src, uStep: [k / a.w, 0] }); pass(pr.blur, a, { uTex: b.tex, uStep: [0, k / a.h] }); };
     twice(this.scene.color, this.half, this.half2, 1.15);
     pass(pr.glow, this.g1b, { uTex: this.scene.color, uStep: [1 / this.w, 1 / this.h] });
-    twice(this.g1b.tex, this.g1, this.g2.w ? this.g1b2 ||= target(gl, this.g1.w, this.g1.h) : this.g1b, 1);
+    twice(this.g1b.tex, this.g1, this.g1c, 1);
     twice(this.g1.tex, this.g2, this.g2b, 1); twice(this.g2.tex, this.g2, this.g2b, 1.6);
     pass(pr.finish, null, {
       uTex: this.scene.color, uSoftTex: this.half.tex, uGlowTex: this.g1.tex, uGlowTex2: this.g2.tex, uDepth: this.scene.depth, uClip: [NEAR, FAR],
-      uLens: [m.fo, m.fo * 1.1, dof, (time * 24) % 97], uVeil: veilColor, uVeilK: veil, uGlowK: 0.9, uMat: [...l.mat, (tall > 0.5 ? Math.max(m.mat, 0.66) : m.mat) * mat], uMatAt: zone,
+      uLens: [m.fo, m.fo * 1.1, dof, (time * 24) % 97], uVeil: veilColor, uVeilK: veil, uGlowK: 0.9, uGuard: words, uMat: [...l.mat, (tall > 0.5 ? Math.max(m.mat, 0.66) : m.mat) * mat], uMatAt: zone,
     });
   }
 

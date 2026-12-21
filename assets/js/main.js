@@ -21,7 +21,7 @@ const INTRO = 45, TRAVEL = 70, REST = 45, STEP = TRAVEL + REST;       // hundred
 let vh = 1, score = [], cues = [], at = {};
 
 function measure() {
-  vh = el.hero.offsetHeight / 100;
+  vh = $('.creed__pin').offsetHeight / 100;
   const top = (e) => e.getBoundingClientRect().top + scrollY, c = top(el.creed), r = top(el.route), n = top(el.night);
   at = { creed: c, route: r, night: n };
   score = [[0, 0], [c, 0.3], [c + 170 * vh, 0.52], [r, 0.62], [r + INTRO * vh, 0.74]];
@@ -123,7 +123,8 @@ function paintTitle() {
   cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
   g.scale(k, k);
   g.font = `400 expanded ${size}px Anek`; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
-  const range = document.createRange(), up = g.measureText('H').fontBoundingBoxAscent, walk = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+  let drawn = 0, set = 0;
+  const gap = parseFloat(css.letterSpacing) || 0, range = document.createRange(), up = g.measureText('H').fontBoundingBoxAscent, walk = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
   // letter by letter, each where the browser has set it, so the painted line and the typeset one are the same
   while (walk.nextNode()) {
     const t = walk.currentNode;
@@ -132,8 +133,10 @@ function paintTitle() {
       range.setStart(t, i); range.setEnd(t, i + 1);
       const q = range.getBoundingClientRect();
       g.fillText(t.data[i], q.left - x0, q.top - y0 + up);
+      drawn += g.measureText(t.data[i]).width + gap; set += q.width;
     }
   }
+  if (Math.abs(drawn / set - 1) > 0.05) return null;                  // this browser cannot paint the letters at the width they are set in: leave the typeset line alone
   // no colour bleeds in at the edges of the letters
   const d = g.getImageData(0, 0, cv.width, cv.height);
   for (let i = 0; i < d.data.length; i += 4) d.data[i] = d.data[i + 1] = d.data[i + 2] = 255;
@@ -209,7 +212,7 @@ function stand() {                                                    // everyth
   if (!world) return;
   world.resize();
   const y = scrollY;
-  if (y < vh * 100) { words3d = paintTitle(); words3d.box.y += y / $('.world').clientHeight; world.setWords(words3d.picture); }
+  if (y < el.hero.offsetHeight) { words3d = paintTitle(); if (words3d) { words3d.box.y += y / $('.world').clientHeight; world.setWords(words3d.picture); } }
 }
 
 function draw(now) {
@@ -231,7 +234,8 @@ function draw(now) {
   hand.x = lerp(hand.x, hand.tx, soft); hand.y = lerp(hand.y, hand.ty, soft); if (hand.hold) hand.held = lerp(hand.held, 1, 1 - Math.exp(-dt * 2.2));
 
   // first light: the mist sinks from the towers and the sun comes up
-  const rise = calm ? 1 : 1 - (1 - clamp(s.live / 4.2)) ** 3, tweak = rise < 1 && s.clock < 0.2 ? { mt: lerp(150, 16, rise), md: lerp(0.05, 0.03, rise), s: lerp(96, 150, rise), u: lerp(56, 44, rise), el: lerp(2.5, 8, rise) } : undefined;
+  const rise = calm ? 1 : 1 - (1 - clamp(s.live / 4.2)) ** 3, sway = 7 * clamp((s.live - 1.3) / 2.6) ** 2 * (3 - 2 * clamp((s.live - 1.3) / 2.6)),   // the camera leans with the pointer only once the headline has changed hands
+    tweak = s.clock < 0.2 && (rise < 1 || sway < 7) ? { sway, mt: lerp(148, 16, rise), md: lerp(0.036, 0.03, rise), s: lerp(100, 150, rise), u: lerp(66, 44, rise), el: lerp(3, 8, rise) } : undefined;
   if (words3d && (tweak || s.fresh)) { world.placeWords(words3d.box, { tweak }); s.fresh = !!tweak; }
 
   const L = s.look, aim = looking && 1;
@@ -239,9 +243,9 @@ function draw(now) {
   L.k = calm ? (aim ? 1 : 0) : lerp(L.k, aim ? 1 : 0, 1 - Math.exp(-dt * 2.6)); world.look = L;
 
   const show = s.clock < 0.34 ? 1 - clamp((s.clock - 0.2) / 0.14) : 0;
-  world.frame({ clock: s.clock, time: s.t, px: hand.x, py: hand.y, held: hand.held, words: words3d ? show : 0, sink: 235 * clamp((s.clock - 0.015) / 0.26) ** 1.5 });
+  world.frame({ clock: s.clock, time: s.t, px: calm ? 0 : hand.x, py: calm ? 0 : hand.y, held: calm ? 0 : hand.held, tweak, words: words3d ? show : 0, sink: 235 * clamp((s.clock - 0.015) / 0.26) ** 1.5 });
   if (s.live > dt && !s.seen) { s.seen = 1; root.classList.add('is-live'); }
-  if (s.seen === 1 && s.live > 1.15) { s.seen = 2; root.classList.add('is-staged'); }          // from here on the headline in the landscape speaks alone
+  if (s.seen === 1 && words3d && s.live > 1.15) { s.seen = 2; root.classList.add('is-staged'); }          // from here on the headline in the landscape speaks alone
   movePlan(s.clock);
   if (s.clock < 0.3) {
     const { sun, heading } = world.now, b = Math.atan2(sun[0], -sun[2]) - heading;

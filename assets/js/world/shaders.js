@@ -320,7 +320,7 @@ void main() {
     body += uGlow * exp(-max(crest - up, 0.) * D / 9.) * pow(s, 3.) * .4 * (1. - far);                        // the rim the sun catches
     vec3 foot = mix(uMistCol * .98 + uGlow * pow(s, 6.) * .2, horizon(rd), far);
     body = mix(foot, body, smoothstep(0., .8, (up - base) / max(crest - base, 1e-4)));
-    c = mix(c, body, inside * step(base, up) * smoothstep(0., max(crest * .62, 1e-4), up));                   // its foot is lost in the mist
+    c = mix(c, body, inside * step(base, up) * smoothstep(0., max(crest * .62, .036), up));                   // its foot is lost in the mist, and a low ridge altogether
   }
   if (up < 0. || uCam.y < uMist.x) {
     vec3 P = uCam + rd * 9000.;
@@ -350,7 +350,7 @@ void main() { o = texture(uTex, vT) * .1964; o += (texture(uTex, vT + uStep * 1.
 void main() { vec4 a = texture(uTex, vT + uStep * vec2(-1., -1.)), b = texture(uTex, vT + uStep * vec2(1., -1.)), c = texture(uTex, vT + uStep * vec2(-1., 1.)), d = texture(uTex, vT + uStep); o = vec4((a.rgb * a.a + b.rgb * b.a + c.rgb * c.a + d.rgb * d.a) * .25, 1.); }`],
   finish: [null, `${HEAD}
 uniform sampler2D uTex, uSoftTex, uGlowTex, uGlowTex2, uDepth; uniform vec4 uLens;   // focus distance, range, amount, grain seed
-uniform vec2 uClip; uniform vec3 uVeil; uniform float uVeilK, uGlowK; uniform vec4 uMat, uMatAt; in vec2 vT; out vec4 o;
+uniform vec2 uClip; uniform vec3 uVeil; uniform float uVeilK, uGlowK, uGuard; uniform vec4 uMat, uMatAt; in vec2 vT; out vec4 o;
 float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() {
   vec3 c = texture(uTex, vT).rgb;
@@ -358,6 +358,7 @@ void main() {
   float far = smoothstep(uLens.x + uLens.y, uLens.x + uLens.y * 4., d) * step(z, .99999) * .8, near = 1. - smoothstep(uLens.x * .22, uLens.x * .62, d);
   c = mix(c, texture(uSoftTex, vT).rgb, clamp(max(far, near) * uLens.z, 0., 1.));
   vec3 g = texture(uGlowTex, vT).rgb * .9 + texture(uGlowTex2, vT).rgb * 1.1;
+  g *= 1. - uGuard * .68 * (1. - smoothstep(.17, .40, dot(c, vec3(.3, .59, .11))));      // the glare may touch the headline, not wash it out
   c = 1. - (1. - c) * (1. - clamp(g * uGlowK, 0., 1.));
   vec2 q = vT - .5; c *= 1. - dot(q, q) * .22;
   c = mix(c, uMat.rgb, smoothstep(1., .12, length((vT - uMatAt.xy) / uMatAt.zw)) * uMat.a);      // haze that settles where the words are
