@@ -7,7 +7,7 @@ import { buffer, layers, load, picture, program, sceneTarget, shadowTarget, targ
 import { AT, GORGE_Y, RIVER_Y, S0, STEP, buildLand, gorge, path, river, road, waterStrip } from './land.js';
 import { FARM, TURN, makeFarm } from './farm.js';
 import { plant } from './flora.js';
-import { buildWorks, rigs } from './build.js';
+import { buildWorks, rigs, valleyRigs } from './build.js';
 import * as V from './vehicles.js';
 import * as Few from './far.js';
 import { S } from './shaders.js';
@@ -86,7 +86,7 @@ export class World {
     for (const { shape, vertices, indices, groups } of works.parts) {
       const mesh = buffer(gl, vertices);
       for (const g of groups) this.parts.push({
-        boxy: shape === 'box' ? 1 : 0, s0: g.s0, s1: g.s1, n: indices.length, count: g.count,
+        shape, boxy: shape === 'box' ? 1 : 0, s0: g.s0, s1: g.s1, n: indices.length, count: g.count,
         vao: vao(gl, [
           { buf: mesh, stride: 24, attrs: [[0, 3, gl.FLOAT, false, 0], [1, 3, gl.FLOAT, false, 12]] },
           { buf: buffer(gl, new Uint8Array(g.data)), stride: 60, divisor: 1, attrs: [[2, 3, gl.FLOAT, false, 0], [3, 3, gl.FLOAT, false, 12], [4, 4, gl.FLOAT, false, 24], [5, 4, gl.UNSIGNED_BYTE, true, 40], [6, 4, gl.FLOAT, false, 44]] },
@@ -126,7 +126,8 @@ export class World {
     }
     this.lifters = [-1, 1].map((d) => [two('lifter', [[0, 0, d, 1, 0.3, 0.3, 0.3]]), two('barge', [[0, 0, d, 1, 0.3, 0.3, 0.3]])]);
     this.cars = Object.keys(set).map((k) => two(k, set[k]));
-    this.train = { coaches: two('coach', Array.from({ length: 11 }, (_, i) => [-23.4 * (i + 1) + 1.6, 0, 1, 1, 0.022, 0.060, 0.19])), engine: two('engine', [[0, 0, 1, 1, 0.022, 0.060, 0.19]]) };
+    this.crane = Object.fromEntries(['mast', 'jib'].map((k) => [k, two(k, [[0, 0, 1, 1, 0.5, 0.5, 0.5]])]));
+    this.train = { coaches: two('coach', Array.from({ length: 11 }, (_, i) => [23.4 * (i + 1) - 1.6, 0, -1, 1, 0.022, 0.060, 0.19])), engine: two('engine', [[0, 0, -1, 1, 0.022, 0.060, 0.19]]) };
     const both = (list) => [-9.4, 9.4].flatMap((t) => list.map(([ds, dt, k]) => [ds, t + dt, 1, k, 0.4, 0.4, 0.4]));
     this.crew = [two('paver', both([[3.4, -3.2, 1.0], [-4.6, 3.6, 1.0]])), two('roller', both([[-19, -3.6, 1.05], [-31, 2.6, 1.05], [-52, -0.6, 1.05]])), two('tipper', both([[13.4, -3.2, 1.05], [5.4, 3.6, 1.05], [38, 2.4, 1.05], [70, -2.6, 1.05]])), two('gang', both([[-12, 5.6, 1.0], [24, -5.4, 1.0], [58, 5.0, 1.0]]))];
   }
@@ -168,6 +169,7 @@ export class World {
       const { to, near, k } = this.look, p = world(...to);
       at = add(at, mul(sub(p, at), k)); eye0 = add(eye0, mul(sub(p, eye0), near * k));
     }
+    if (m.clear) { const p = path.find(eye0[0], eye0[2]); eye0[1] = Math.max(eye0[1], this.ground.level(p.s, p.t) + m.clear); }
     if (m.square !== undefined) { const q = path.at(m.square); at = [eye0[0] + q.tx * 200, eye0[1], eye0[2] + q.tz * 200]; }      // straight at whatever stands across the road there
     const f = norm(sub(at, eye0)), r = norm([-f[2], 0, f[0]]);
     const eye = add(eye0, add(mul(r, px * (m.sway ?? 7)), [0, -py * (m.sway ?? 7) * 0.55, 0]));
@@ -195,9 +197,10 @@ export class World {
     return out;
   }
 
-  frame({ clock = 0, front, time = 0, px = 0, py = 0, veil = 0, veilColor = [1, 1, 1], tweak, dof = 1 } = {}) {
+  frame({ clock = 0, works, front, train, draw = 0, ink = [1, 0.93, 0.78], inkA = 1, time = 0, px = 0, py = 0, veil = 0, veilColor = [1, 1, 1], tweak, dof = 1 } = {}) {
     const gl = this.gl, { m, l, eye, at, sun, bearing, fov, aspect, tall } = this.compose(clock, px, py, tweak), pr = this.prog, lk = this.lk;
     this.now = { m, sun, eye, at, tall };
+    const wc = works ?? clock, building = wc < -2.001;                       // the works can stand at another moment than the camera
     const f = front ?? m.f, view = lookAt(eye, at), proj = perspective(fov, aspect, NEAR, FAR);
     proj[8] = -m.sx; proj[9] = -m.sy;
     const vp = matMul(proj, view), inv = matInv(vp);
@@ -213,8 +216,8 @@ export class World {
     const focus = (R, k) => { const c = add(eye, mul(flat, k)); c[1] = road(m.s) - 14; return sunView(R, c); };
     const RA = m.sa ?? 130, RB = m.sh, sA = focus(RA, m.ka ?? RA * 1.05), sB = focus(RB, RB * 0.84);
 
-    const back = m.s - 220, ahead = m.s + 2600, seen = (q) => q.s1 > back && q.s0 < ahead, seenB = (q) => q.b > back && q.a < ahead;
-    const sunny = (R) => (q) => (q.s1 ?? q.b) > m.s - 260 && (q.s0 ?? q.a) < m.s + R * 2.2;
+    const back = m.back ?? m.s - 220, ahead = m.s + 2600, seen = (q) => q.s1 > back && q.s0 < ahead, seenB = (q) => q.b > back && q.a < ahead;
+    const sunny = (R) => (q) => (q.s1 ?? q.b) > Math.min(m.s - 260, back) && (q.s0 ?? q.a) < m.s + R * 2.2;
     const roadU = [S0, STEP, path.n, time], kinds = this.kindU;
     const trees = (p, list) => { for (const g of list) { gl.bindVertexArray(g.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, g.count); } };
     const reach = this.h / this.q.dpr / (2 * Math.tan(fov / 2)) / (this.q.lod ?? 3);
@@ -224,10 +227,15 @@ export class World {
       p.use({ ...base, uPath: this.pathTex, uRoad: roadU });
       const here = (s) => { const p = path.at(s, 0); return Math.hypot(p.x - eye[0], p.z - eye[2], road(s) - eye[1]) < reach + 40 ? 'near' : 'far'; };
       set(0, [0, 0], f); for (const q of this.cars) { if (q.near.count) this.inst(q.near); if (q.far.count) this.inst(q.far); }
-      if (f < 6400) { set(1, [0, 0], f, 0, clock < 2.965 ? AT.abut[0] - 4 : 1e6); const k = here(f); for (const q of this.crew) this.inst(q[k]); }
+      if (f < 6400 && (!building || f > 336)) { set(1, [0, 0], f, 0, building ? AT.valley[1] + 36 : clock < 2.965 ? AT.abut[0] - 4 : 1e6); const k = here(f); for (const q of this.crew) this.inst(q[k]); }
       for (const g of rigs(this.ground, clock)) { const [lifter, barge] = this.lifters[g.d < 0 ? 0 : 1], k = here(g.s); set(1, [0, -0.45], g.s, g.drop); this.inst(lifter[k]); if (g.barge != null) { set(1, [0, RIVER_Y - road(g.barge)], g.barge); this.inst(barge[k]); } }
-      const run = this.trainAt(clock);
-      if (run != null) { set(1, [-46, -2.46], run); this.inst(this.train.engine[here(run)]); this.inst(this.train.coaches[here(Math.min(run - 20, Math.max(run - 240, m.s)))]); }
+      if (building) {
+        const r = valleyRigs(wc);
+        for (const g of r.frames) { set(1, [0, -0.45], g.s, g.drop); this.inst(this.lifters[g.d < 0 ? 0 : 1][0].near); }
+        if (r.cranes > 0) for (const [j, s] of AT.pylons.entries()) { const y = (r.cranes - 1) * 170; set(1, [-15, y], s + 13); this.inst(this.crane.mast.near); p.set({ uSwing: 0.8 + j * 1.9 + 0.55 * Math.sin(time * 0.10 + j * 2.1) }); this.inst(this.crane.jib.near); p.set({ uSwing: 0 }); }
+      }
+      const run = train ?? this.trainAt(clock, time);
+      if (run != null) { set(1, [-46, -2.46], run); this.inst(this.train.engine[here(run)]); set(1, [-46, -2.46], run, 0, AT.rail[1] + 60); this.inst(this.train.coaches[here(Math.max(run + 20, Math.min(run + 240, m.s)))]); }
     };
 
     gl.bindVertexArray(null);
@@ -242,7 +250,7 @@ export class World {
       pr.landDepth.use({ uVP: svp });
       for (const q of this.land) if (inSun(q)) { gl.bindVertexArray(q.vao); gl.drawElements(gl.TRIANGLES, q.count, q.type, 0); }
       gl.bindVertexArray(this.ribbons.vao);
-      pr.partDepth.use({ uVP: svp, uClock: clock });
+      pr.partDepth.use({ uVP: svp, uClock: wc });
       for (const q of this.parts) if (inSun(q)) this.inst(q);
       pr.treeDepth.use({ uVP: svp, uToSun: [...sun, 1], uEye: eye, uKinds: kinds, uTreeC: this.treeC, uGrow: -1e6 });
       trees(pr.treeDepth, this.flora.trees.filter(inSun)); if (R < 300) trees(pr.treeDepth, this.flora.shrubs.filter(inSun));
@@ -253,8 +261,8 @@ export class World {
     const env = {
       uCam: eye, uSun: sun, uSunCol: l.sun, uSH: this.ambient(l, bearing), uSkyA: this.skies[l.a.sky].tex, uSkyB: this.skies[l.b.sky].tex, uSkyAt: [bearing, bearing, l.sky, l.sky_k],
       uFog: [m.haze ?? l.haze, 1 / 520, road(m.s) - 10, l.blue], uMist: [m.mt, m.md, 26, time], uGrade: [l.expo, lk.con * (l.con ?? 1), lk.sat * (l.sat ?? 1), l.warm], uTint: l.tint, uNight: l.night, uNoise: this.noise,
-      uShadeA: this.shadeA.tex, uShadeB: this.shadeB.tex, uShadowA: sA, uShadowB: sB, uShade: [1 / res, this.q.soft * 1.4, 1 / res, this.q.soft], uClock: clock, uRaw: 0, uFilm: lk.film ?? 0,
-      uGroundC: this.groundC, uGroundN: this.groundN, uVeg: lk.veg, uDry: [...lk.dry, 0], uWet: lk.wet, uFront: f, uLampFrom: 4700,
+      uShadeA: this.shadeA.tex, uShadeB: this.shadeB.tex, uShadowA: sA, uShadowB: sB, uShade: [1 / res, this.q.soft * 1.4, 1 / res, this.q.soft], uClock: wc, uRaw: 0, uFilm: lk.film ?? 0,
+      uWashTop: [...l.top, l.wash], uWashLow: l.low, uGroundC: this.groundC, uGroundN: this.groundN, uVeg: lk.veg, uDry: [...lk.dry, 0], uWet: lk.wet, uFront: f, uLampFrom: 4700,
     };
     const scene = (vpX, eyeX, inRange, mirrored) => {
       const e = { ...env, uVP: vpX };
@@ -301,6 +309,12 @@ export class World {
     gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
     pr.sky.use({ ...env, uInv: inv });
     gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (building && draw > 0) {                               // the design, in lines of light, wherever nothing stands yet
+      gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
+      pr.ghost.use({ uVP: vp, uClock: wc, uInk: [...ink, inkA], uDraw: draw });
+      for (const q of this.parts) if (q.s0 < 1260 && q.s1 > 300 && ['box', 'taper', 'rod'].includes(q.shape)) { pr.ghost.set({ uBoxy: q.shape === 'rod' ? 0 : 1, uTaper: q.shape === 'taper' ? 0.62 : 1 }); this.inst(q); }
+      gl.disable(gl.BLEND);
+    }
     gl.depthMask(true); gl.depthFunc(gl.LESS);
     this.scene.resolve();
 
@@ -318,7 +332,7 @@ export class World {
     twice(this.g1.tex, this.g2, this.g2b, 1); twice(this.g2.tex, this.g2, this.g2b, 1.6);
     pass(pr.finish, null, {
       uTex: this.scene.color, uSoftTex: this.half.tex, uGlowTex: this.g1.tex, uGlowTex2: this.g2.tex, uDepth: this.scene.depth, uShadeTex: this.sh1.tex, uClip: [NEAR, FAR],
-      uLens: [m.fo, m.fo * 1.1, dof, (time * 24) % 97], uVeil: veilColor, uVeilK: veil, uGlowK: 0.8, uShadeK: this.lk.shade ?? 0.85,
+      uLens: [m.fo, m.fo * 1.1, dof, (time * 24) % 97], uVeil: veilColor, uVeilK: veil, uGlowK: 0.8, uShadeK: this.lk.shade ?? 0.85, uTone: this.lk.tone ?? 0.9,
     });
   }
 
@@ -326,9 +340,9 @@ export class World {
   ahead(q, eye, flat) { const lo = Math.min(q.z0, q.z1), hi = Math.max(q.z0, q.z1); return flat[2] < 0 ? lo < eye[2] + 700 : hi > eye[2] - 700; }
 
   /** The train runs once the wires are up: where its front is, relative to nothing but the alignment. */
-  trainAt(clock) {
+  trainAt(clock, time) {
     if (clock < 3.62 || clock > 4.7) return null;
-    return 3130 + (clock - 3.62) * 900;
+    const run = 1180, at = mod(time * 34 + 380, run); return AT.rail[1] + 20 - at;
   }
 
   inst(q) {

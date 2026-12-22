@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>dev</title>
+<style>html,body{margin:0;height:100%;background:#e3cfae}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="module">
+import { Maquette } from '/__dev/next/maquette.js';
+import * as models from '/__dev/next/models.js';
+import { table, papers } from '/__dev/next/table.js';
+const scenes = { ...models, table };
+const q = new URLSearchParams(location.search);
+try {
+  const w = new Maquette(document.getElementById('c'), { dpr: +(q.get('dpr') || 1), samples: +(q.get('ms') || 4), shadow: +(q.get('sh') || 2048), taps: +(q.get('taps') || 16), any: true }); w.fast = true; w.papers(papers());
+  window.world = w; const have = new Set();
+  window.grab = (o) => { const t = performance.now(); if (!have.has(o.name)) { w.add(o.name, scenes[o.name]()); have.add(o.name); } if (o.look) Object.assign(w.look, o.look); w.resize(); w.frame({ ...o, cam: { ...(w.models.get(o.name).kit.view || {}), ...o.cam } });
+    const c = document.createElement('canvas'); c.width = w.w; c.height = w.h; const x = c.getContext('2d'); x.fillStyle = o.page || '#e3cfae'; x.fillRect(0, 0, c.width, c.height); x.drawImage(w.canvas, 0, 0); const e = w.gl.getError(); if (e) console.warn('gl error', e); window.ms = performance.now() - t; return c.toDataURL('image/png'); };
+  window.ready = true;
+} catch (e) { window.fail = String(e && e.stack || e); }
+</script>

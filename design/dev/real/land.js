@@ -82,6 +82,12 @@ const relief = curve([
 ]);
 const hills = (x, z) => 0.6 * noise(x / 330 + 7.3, z / 330 + 2.1) + 0.28 * noise(x / 150 + 31, z / 150 + 11) + 0.12 * noise(x / 66 + 3, z / 66 + 71);
 const ridge = (x, z) => { let h = 0, a = 0.55, f = 1 / 2300, w = 1; for (let i = 0; i < 5; i++) { const q = 2 * noise(x * f + i * 17.3 + 40, z * f + i * 9.1 + 60) - 1, n = 1.06 - Math.sqrt(q * q + 0.02), v = n * n * w; h += v * a; w = clamp(v * 1.7); a *= 0.48; f *= 2.13; } return h; };
+/* Sandstone country: flat-topped hills that end in cliffs, a second step on the largest, and gullies cut into the plain below. */
+const tops = (x, z) => 0.70 * noise(x / 690 + 21.3, z / 690 + 8.8) + 0.21 * noise(x / 230 + 4.1, z / 230 + 33.7) + 0.09 * noise(x / 74 + 9.4, z / 74 + 2.6);
+const mesa = (x, z) => { const q = tops(x, z), a = 46 + 58 * noise(x / 1500 + 3.7, z / 1500 + 15.1); return a * (smooth(0.545, 0.585, q) + 0.52 * smooth(0.635, 0.665, q)) + 26 * smooth(0.44, 0.56, q); };
+const gully = (x, z) => { const a = Math.abs(2 * noise(x / 310 + 5.2, z / 310 + 11.9) - 1), b = Math.abs(2 * noise(x / 104 + 61.3, z / 104 + 27.7) - 1), w = 1 - smooth(0.0, 0.34, a); return 15 * (1 - smooth(0.02, 0.15, a)) + 8 * w * (1 - smooth(0.0, 0.24, b)); };
+/** Where that country lies: everywhere past the opening valley, a little way back from the road. */
+const rugged = (s, at) => smooth(1430, 1900, s) * smooth(120, 330, at);
 const zone = (s, t, a, b, l, r, f) => smooth(a - f, a, s) * (1 - smooth(b, b + f, s)) * smooth(l - f, l, t) * (1 - smooth(r, r + f, t));
 /** How hilly the country is at s: the start is upland, the middle a plain, with one more range before the end. */
 const upland = (s) => 1 - smooth(1250, 2300, s) + 0.42 * smooth(3950, 4350, s) * (1 - smooth(4650, 5050, s));
@@ -94,6 +100,9 @@ export function height(s, t, x, z) {
   // the ranges in the distance
   const far = Math.max(up * smooth(520, 3000, at), 0.34 * smooth(3000, 6400, at), 0.42 * smooth(7600, 11800, s), 0.5 * smooth(-1500, -5000, s));
   if (far > 0) h += far * 560 * Math.pow(ridge(x, z), 1.25);
+
+  const dry = rugged(s, at);
+  if (dry > 0) h += dry * (mesa(x, z) * lerp(0.46, 1, smooth(300, 1000, at)) - gully(x, z) * (1 - smooth(0.50, 0.56, tops(x, z))));
 
   // the ridge the expressway cuts through
   h += Math.exp(-(((s - AT.cut - tt * 0.22) / 92) ** 2)) * (50 + 22 * noise(t / 80 + 5, 1.7)) * (1 - 0.7 * smooth(420, 1200, at));
@@ -135,9 +144,9 @@ export function cover(s, t, x, z, h, slope) {
   const wildness = noise(x / 420 + 12, z / 420 + 5) * 0.7 + noise(x / 150 + 2, z / 150 + 9) * 0.3;
   const sand = Math.max((1 - smooth(96, 150, d)) * (1 - smooth(4, 11, h)), valley * (1 - smooth(GORGE_Y + 2, GORGE_Y + 7, h)) * 0.9);
   const steepness = smooth(0.10, 0.19, slope);
-  const crop = clamp((1 - steepness) * (1 - smooth(0.35, 0.75, up + (wildness - 0.5) * 0.9)) * (1 - valley) * (1 - built) * smooth(140, 215, d) * smooth(36, 54, at));
-  const wood = clamp(smooth(0.42, 0.62, wildness + 0.16 * up + 0.1 * valley - 0.12) * Math.max(up, valley, 0.25 * smooth(0.1, 0.2, slope)) * (1 - built) * smooth(120, 170, d) * (1 - 0.0 * crop));
-  const works = 1 - smooth(HW + 8, HW + 30, at), bare = Math.max(works * 0.9, built * (0.16 + 0.3 * smooth(0.45, 0.7, wildness)), smooth(0.62, 0.95, slope) * (1 - smooth(60, 150, at)));
+  const crop = clamp((1 - steepness) * (1 - smooth(0.35, 0.75, up + (wildness - 0.5) * 0.9)) * (1 - valley) * (1 - built) * smooth(140, 215, d) * smooth(36, 54, at)) * lerp(1, smooth(0.66, 0.74, noise(x / 610 + 33, z / 610 + 19) + 0.10 * noise(x / 170, z / 170)) * 0, smooth(1250, 1700, s));
+  const wood = clamp(smooth(0.42, 0.62, wildness + 0.16 * up + 0.1 * valley - 0.12) * Math.max(up, valley, 0.25 * smooth(0.1, 0.2, slope), 0.62 * smooth(1430, 1900, s)) * (1 - built) * smooth(120, 170, d) * (1 - 0.0 * crop));
+  const works = 1 - smooth(HW + 8, HW + 30, at), bare = Math.max(works * 0.9, built * (0.16 + 0.3 * smooth(0.45, 0.7, wildness)), smooth(0.62, 0.95, slope) * (1 - smooth(60, 150, at)), 0.85 * smooth(1430, 1900, s) * smooth(0.50, 0.68, noise(x / 88 + 41, z / 88 + 6) * 0.6 + noise(x / 310 + 2, z / 310 + 57) * 0.4) * (1 - built));
   return [crop, wood, clamp(bare), sand, built, valley];
 }
 

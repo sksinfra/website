@@ -17,7 +17,9 @@ export function plant(land, spots, kinds, taken, cleared) {
   const tall = { neem: [8, 14], olive: [5, 9], acacia: [6, 10], fir: [11, 20], fir2: [8, 14], bush: [1.6, 3.4], bush2: [1.2, 2.6] };
   const size = (k) => lerp(...tall[k], Math.pow(R(), 1.3));
   const slopeAt = (s, t, h) => Math.max(Math.abs(land.level(s + 5, t) - h), Math.abs(land.level(s, t + 5) - h)) / 5;
-  const works = (s, t, m = 0) => (s > AT.cross - 290 && s < AT.cross + 290 && Math.abs(t) < 300) || (s > AT.town[0] - 20 && s < AT.town[1] + 20 && t > 36 && t < 336) || (s > AT.rail[0] - 70 && s < AT.rail[1] + 70 && t > -76 && t < -22)
+  /* open ground where a camera stands or looks past */
+  const open = (s, t) => (s > 4180 && s < 4460 && t > -236 && t < -84) || (s > 560 && s < 1010 && t > -760 && t < -470);
+  const works = (s, t, m = 0) => open(s, t) || (s > AT.cross - 290 && s < AT.cross + 290 && Math.abs(t) < 300) || (s > AT.town[0] - 20 && s < AT.town[1] + 20 && t > 36 && t < 336) || (s > AT.rail[0] - 70 && s < AT.rail[1] + 70 && t > -112 && t < -22)
     || (s > AT.water[0] - 24 && s < AT.water[1] + 24 && t > 16 && t < 258) || (s > AT.plots[0] - 14 && s < AT.plots[1] + 14 && Math.abs(t) < 332) || (s > 2606 && s < 2994 && Math.abs(t) < 24) || (s > AT.water[0] - 130 && s < AT.water[1] + 180 && t > 26 && t < 40);
 
   /* along the edges of the fields */

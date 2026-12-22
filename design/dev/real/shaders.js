@@ -43,7 +43,8 @@ vec3 skyIn(sampler2D t, vec3 d, float bearing, float lod) {
   q /= max(1. - q, .0164); float l = dot(q, vec3(.3, .5, .2));
   return mix(q, vec3(1., .93, .80) * l, smoothstep(2.5, 16., l) * .85);                 // the sun itself is white-hot, whatever the picture clipped it to
 }
-vec3 sky(vec3 d, float lod) { return mix(skyIn(uSkyA, d, uSkyAt.x, lod), skyIn(uSkyB, d, uSkyAt.y, lod), uSkyAt.z) * uSkyAt.w; }
+uniform vec4 uWashTop; uniform vec3 uWashLow;               // the colour high up and how much of it, the colour at the horizon
+vec3 sky(vec3 d, float lod) { vec3 c = mix(skyIn(uSkyA, d, uSkyAt.x, lod), skyIn(uSkyB, d, uSkyAt.y, lod), uSkyAt.z) * uSkyAt.w, w = exp(mix(log(uWashLow), log(uWashTop.rgb), smoothstep(.0, .62, sqrt(max(d.y, 0.))))); return mix(c, w, uWashTop.w * (1. - smoothstep(2., 7., dot(c, vec3(.333))))); }
 vec3 horizon(vec3 rd) { return sky(normalize(vec3(rd.x, .035 + max(rd.y, 0.) * .5, rd.z)), 6.) * uTint; }
 
 /** Light from the whole sky on a surface facing N, and what the ground throws back. */
@@ -177,8 +178,10 @@ void main() {
   float mixA = smoothstep(.36, .64, n2.r), fine = 1. - smoothstep(260., 900., dist);
 
   // rough grass: green where it is damp, straw where it is dry
-  vec3 meadow = mix(mat(0, p / 24.), mat(0, p.yx / 61.), mixA) * vec3(.50, .84, 1.25), turf = mix(mat(1, p / 9.), mat(1, p.yx / 27.), .45) * vec3(.27, .41, .32), straw = mix(mat(2, p / 8.), mat(2, p.yx / 23.), .4) * vec3(.50, .49, .47);
-  float dry = smoothstep(.50, .72, n1.r * .55 + n2.r * .3 + n3.r * .15 + uDry.x);
+  float arid = mix(.62, 1., smoothstep(1250., 1900., vS.x));
+  vec3 meadow = mix(mat(0, p / 24.), mat(0, p.yx / 61.), mixA) * vec3(.50, .84, 1.25), turf = mix(mat(1, p / 9.), mat(1, p.yx / 27.), .45) * mix(vec3(.27, .41, .32), vec3(.40, .41, .27), arid), straw = mix(mat(2, p / 8.), mat(2, p.yx / 23.), .4) * mix(vec3(.50, .49, .47), vec3(.66, .56, .43), arid);
+  meadow *= mix(vec3(1.), vec3(1.22, .98, .78), arid);
+  float dry = smoothstep(.50, .72, n1.r * .55 + n2.r * .3 + n3.r * .15 + uDry.x + arid * .16);
   vec3 wild = mix(mix(turf, meadow, smoothstep(.3, .7, n2.g + (n3.r - .5) * .4)), straw, dry * .72) * uVeg;
 
   { float t1 = texture(uNoise, p / 11.).r, t2 = texture(uNoise, p.yx / 4.3 + .4).r, near = 1. - smoothstep(120., 700., dist); wild *= mix(1., mix(.70, 1.24, smoothstep(.30, .70, t1 * .4 + t2 * .6)), .80 * near + .06); wild = mix(wild, wild * vec3(1.14, 1.0, .84), smoothstep(.50, .72, t1) * .4); wild = mix(vec3(dot(wild, vec3(.3, .6, .1))), wild, .84); }
@@ -199,11 +202,14 @@ void main() {
   vec2 wx = vec2(p.y, vP.y), wz = vec2(p.x, vP.y);
   vec3 f1 = mat(6, wx / 17.) * blend.x + mat(6, wz / 17.) * blend.z, f2 = mat(6, wx.yx / vec2(43., 61.) + .3) * blend.x + mat(6, wz.yx / vec2(43., 61.) + .3) * blend.z, f3 = mat(5, wx / 29.) * blend.x + mat(5, wz / 29.) * blend.z;
   float crack = texture(uNoise, wx / vec2(37., 90.) + .2).r * blend.x + texture(uNoise, wz / vec2(37., 90.) + .2).r * blend.z, bed = texture(uNoise, vec2((p.x + p.y) / 420., vP.y / 31.)).r;
-  vec3 face = mix(sqrt(f1 * f2), f3 * vec3(.62, .60, .56), .42) * vec3(.98, 1.34, 2.15) * mix(.55, 1.22, smoothstep(.28, .62, crack)) * mix(.78, 1.12, smoothstep(.35, .6, bed));
+  vec3 face = mix(sqrt(f1 * f2), f3 * vec3(.62, .60, .56), .42) * vec3(.98, 1.34, 2.15) * mix(.80, 1.10, smoothstep(.28, .62, crack));
+  float yb = vP.y + (texture(uNoise, p / 330.).r - .5) * 16. + p.x * .013 - p.y * .008; vec4 b1 = texture(uNoise, vec2(.37, yb / 74.)), b2 = texture(uNoise, vec2(.71 + p.x / 2600., yb / 21.)), b3 = texture(uNoise, vec2((p.x + p.y) / 160., yb / 6.4));
+  float beds = b1.r * .5 + b2.r * .5; face *= mix(vec3(.66, .55, .47), vec3(1.30, 1.22, 1.10), smoothstep(.36, .60, beds)); face *= mix(vec3(1.), vec3(1.03, .84, .72), smoothstep(.56, .70, b2.g) * .8) * mix(.80, 1.10, smoothstep(.40, .52, b3.r)) * mix(.92, 1.06, bed);
   face = mix(face, turf * vec3(1.05, .95, .9), smoothstep(.56, .72, n3.r * .5 + crack * .5) * smoothstep(.72, .5, slope) * .8);
 
   vec4 k = vK; float edge = (n3.r - .5) * .5 + (n2.a - .5) * .2;
   k = clamp((k - .5 + edge * vec4(.7, .8, .6, .6)) * 2.2 + .5, 0., 1.);
+  dirt = mix(dirt, vec3(.36, .235, .135) * mix(.85, 1.15, n2.r), .72 * smoothstep(250., 1100., dist));
   vec3 alb = mix(wild, farm, k.x);
   alb = mix(alb, woods, k.y * .85);
   alb = mix(alb, rock, steep * (1. - k.x) * .8);
@@ -222,7 +228,7 @@ void main() {
   vec2 bump = d1.xy * .35 + d2.xy * mix(.35, .9, steep) + (n2.gb - .5) * .5;
   vec3 M = normalize(N + vec3(bump.x, 0., bump.y) * fine * .8);
   { vec4 a1 = texture(uNoise, vec2(p.y / 260., vP.y / 760. + .1)) * blend.x + texture(uNoise, vec2(p.x / 260., vP.y / 760. + .1)) * blend.z, a2 = texture(uNoise, vec2(p.y / 83., vP.y / 340.)) * blend.x + texture(uNoise, vec2(p.x / 83., vP.y / 340.)) * blend.z;
-    float fl = (a1.g - .5) * 1.5 + (a2.g - .5) * 1.0, le = (texture(uNoise, vec2((p.x + p.y) / 620., vP.y / 96.)).b - .5) * .8;
+    float fl = (a1.g - .5) * 1.5 + (a2.g - .5) * 1.0, le = (texture(uNoise, vec2((p.x + p.y) / 620., vP.y / 96.)).b - .5) * .8 + ((b2.b - .5) * 1.1 + (b3.b - .5) * .7 * fine);
     M = normalize(M + (normalize(vec3(-N.z, 0., N.x) + 1e-4) * fl + vec3(0., le, 0.)) * crag * 1.25); ao *= 1. - crag * .45 * smoothstep(.0, .35, abs(fl)); }
   ao *= mix(1., d2.z, .55 * fine);
   float sh = sunlight(vP, N);
@@ -245,6 +251,8 @@ void main() {
   float open = smoothstep(.04, .86, q.z * 1.12), up = 1. - vT.y;
   vec3 flower = vec3(1.9, .42, .95);
   col *= vec3(.72, .86, .62) * mix(vec3(1.16, 1.0, .74), vec3(.76, .98, .92), clamp((vTint.y - .87) * 3.2, 0., 1.)) * (.55 + .6 * vTint.x) * uVeg;
+  { float l = dot(col, vec3(.3, .6, .1)), one = fract(sin(dot(floor(vC.xz * .5), vec2(12.9898, 78.233))) * 43758.5453), turn = smoothstep(.40, .66, texture(uNoise, vC.xz / 340.).r * .62 + one * .38);
+    col = mix(col, l * vec3(1.02, .98, .52), .34); col = mix(col, l * mix(vec3(1.55, 1.10, .42), vec3(1.72, .86, .34), step(.72, one)), turn * .62); }
   if (vTint.x > 1.4) col = mix(col, vec3(.42, .045, .16), smoothstep(.45, .62, texture(uNoise, vT * .9 + vC.xz * .13).a) * smoothstep(.35, .6, up));   // bougainvillea in the median
   float sh = sunlight(vC + uSun * vH * .55 + vec3(0., (up - .5) * vH * .6, 0.), vec3(0.));
   float nl = max(dot(N, uSun) * .78 + .22, 0.); vec3 V = normalize(uCam - vP);
@@ -329,6 +337,26 @@ void main() {
   o = seal(air(c, vP) + em, clamp(glow, 0., 1.));
 }`],
 
+  /* ---- what is not built yet: the design itself, standing in the valley as lines of light ---- */
+  ghost: [`${HEAD}${INST_IN}
+uniform float uTaper;
+out vec3 vL; flat out vec3 vS; flat out vec3 vM0; flat out float vOrder, vLeft; out float vTall;
+void main() {
+  vec3 w = rot(iQuat, aV * iSize) + iPos;
+  vL = aV * iSize; vS = iSize; vM0 = aN; vTall = mix(1., uTaper, aV.y + .5); vOrder = clamp((-iPos.z - 300.) / 940., 0., 1.); vLeft = 1. - smoothstep(.0, .55, progress());
+  gl_Position = iBld.x > -2.0 || iBld.x < -5. || max(iSize.x, iSize.z) < .2 ? vec4(3., 3., 3., 1.) : uVP * vec4(w, 1.);
+}`,
+  `${HEAD}
+in vec3 vL; flat in vec3 vS; flat in vec3 vM0; flat in float vOrder, vLeft; in float vTall; out vec4 o; uniform vec4 uInk; uniform float uDraw, uBoxy;
+void main() {
+  vec3 l0 = abs(vM0); vec2 face = l0.x > l0.y && l0.x > l0.z ? vL.zy : l0.y > l0.z ? vL.xz : vL.xy, wide = l0.x > l0.y && l0.x > l0.z ? vec2(vS.z * vTall, vS.y) : l0.y > l0.z ? vS.xz * vTall : vec2(vS.x * vTall, vS.y);
+  vec2 e = wide * .5 - abs(face), w = fwidth(face) + 1e-4; float ln = max(1. - smoothstep(w.x * .5, w.x * 1.5, e.x), 1. - smoothstep(w.y * .5, w.y * 1.5, e.y));
+  if (uBoxy < .5) ln = .72;
+  float seen = smoothstep(0., .05, uDraw * 1.06 - vOrder), pen = exp(-abs(uDraw * 1.06 - vOrder) * 34.) * step(uDraw, .999);
+  float a = (ln * (.85 + pen) + .035) * seen * vLeft * uInk.a; if (a < .004) discard;
+  o = vec4(uInk.rgb, clamp(a, 0., 1.));
+}`],
+
   /* ---- ribbons: carriageways, ramps, banks, rails ---- */
   ribbon: [`${HEAD}
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aU;
@@ -387,7 +415,7 @@ void main() {
   if (st < 8 && vU.w > -1.) { float lead = uClock - vU.w; green = max(green, (1. - smoothstep(0., .006, lead)) * .9); em += vec3(.10, .92, .36) * (1. - smoothstep(0., .0035, lead)) * .7 * step(vU.w, 90.); }
   float wet = uWet * gloss * smoothstep(.35, .75, n2.r + n3.r * .4);
   alb *= 1. - .45 * wet;
-  if (top && uNight > 0. && v > uLampFrom && st == 13) {      // pools of lamp light on the carriageway
+  if (top && uNight > 0. && (v > uLampFrom || (v > 338. && v < 1222.)) && st == 13) {      // pools of lamp light on the carriageway
     float m = mod(v - uLampFrom, 44.) - 22.; m = 22. - abs(m);
     em += alb * vec3(1., .66, .34) * exp(-m * m / 130.) * exp(-pow((au - 7.5) / 9., 2.)) * uNight * 2.6;
   }
@@ -428,7 +456,7 @@ layout(location=0) in vec3 aV; layout(location=1) in vec3 aN; layout(location=2)
 layout(location=3) in vec4 iA;            // offset along, lane, speed, scale
 layout(location=4) in vec3 iC;
 uniform mat4 uVP; uniform highp sampler2D uPath; uniform vec4 uRoad;  // start, step, count, time
-uniform float uFront, uRel, uDrop, uStop; uniform vec2 uLine;                       // uLine: sideways shift and height above the road
+uniform float uFront, uRel, uDrop, uStop, uSwing; uniform vec2 uLine;               // uLine: sideways shift and height above the road
 out vec3 vP, vN, vL; flat out vec3 vC; flat out float vM;
 vec4 at(float s) { float f = clamp((s - uRoad.x) / uRoad.y, 0., uRoad.z - 1.01); int i = int(f); return mix(texelFetch(uPath, ivec2(i, 0), 0), texelFetch(uPath, ivec2(i + 1, 0), 0), f - float(i)); }
 void main() {
@@ -436,6 +464,7 @@ void main() {
   float k = uRel > .5 ? step(s, uStop) : smoothstep(uFront - 40., uFront - 90., s);
   vec3 q = aV * iA.w * k; if (aM > 11.5 && aM < 12.5 && aV.y < 0.) q.y = -uDrop - .5; if (iA.z < 0.) q.xz = -q.xz;
   vec3 n = aN; if (iA.z < 0.) n.xz = -n.xz;
+  if (uSwing != 0.) { mat2 R = mat2(cos(uSwing), sin(uSwing), -sin(uSwing), cos(uSwing)); q.xz = R * q.xz; n.xz = R * n.xz; }
   vec4 p = at(s + q.z); vec2 T = vec2(sin(p.w), -cos(p.w)), Rr = vec2(-T.y, T.x);
   float t = iA.y + q.x + uLine.x;
   vP = vec3(p.x + Rr.x * t, p.y + uLine.y + q.y, p.z + Rr.y * t);
@@ -517,7 +546,7 @@ void main() {
 }`],
   finish: [null, `${HEAD}
 uniform sampler2D uTex, uSoftTex, uGlowTex, uGlowTex2, uDepth, uShadeTex; uniform vec4 uLens;   // focus distance, range, amount, grain seed
-uniform vec2 uClip; uniform vec3 uVeil; uniform float uVeilK, uGlowK, uShadeK; in vec2 vT; out vec4 o;
+uniform vec2 uClip; uniform vec3 uVeil; uniform float uVeilK, uGlowK, uShadeK, uTone; in vec2 vT; out vec4 o;
 float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() {
   vec3 c = texture(uTex, vT).rgb; vec2 px = 1. / vec2(textureSize(uTex, 0));
@@ -529,7 +558,8 @@ void main() {
   c = mix(c, texture(uSoftTex, vT).rgb, clamp(max(far, near) * uLens.z, 0., 1.));
   vec3 g = texture(uGlowTex, vT).rgb * .8 + texture(uGlowTex2, vT).rgb * .9;
   c = 1. - (1. - c) * (1. - clamp(g * uGlowK, 0., 1.));
-  vec2 q = vT - .5; c *= 1. - dot(q, q) * .34;
+  { float l = dot(c, vec3(.3, .6, .1)); c = mix(c, c * vec3(.86, 1.02, 1.07) + vec3(.000, .010, .014), uTone * (1. - smoothstep(.0, .46, l))); c = mix(c, c * vec3(1.035, 1.0, .945), uTone * smoothstep(.42, .95, l)); }
+  vec2 q = vT - .5; c *= 1. - dot(q, q) * .30;
   c = mix(c, uVeil, uVeilK);
   c += (h1(gl_FragCoord.xy + uLens.w * 61.) - .5) * .020;
   o = vec4(c, 1.);

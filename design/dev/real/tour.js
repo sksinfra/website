@@ -6,13 +6,28 @@ import { clamp, curve, lerp, smooth } from './math.js';
 
 /* ---- the light through the day: a photographed sky, where its sun stands on the compass, and what the sun and the film do ---- */
 export const SKY = { dawn: 'qwantani_sunrise', gold: 'kloppenheim_06', day: 'kloofendal_48d_partly_cloudy', soft: 'evening_road_01', dusk: 'belfast_sunset', clear: 'table_mountain_1' };
+/** A colour as it should appear on the screen, turned back into the light that gives it: the film curve, backwards. */
+const paint = (hex) => [1, 3, 5].map((i) => {
+  const want = parseInt(hex.slice(i, i + 2), 16) / 255, shown = (v) => { v = (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14); v = Math.min(1, v); return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; };
+  let a = 0, b = 6; for (let n = 0; n < 40; n++) { const m = (a + b) / 2; if (shown(m) < want) a = m; else b = m; } return (a + b) / 2;
+});
+/* one row for each stop: the opening, the seven sectors, the road at the end */
 export const DAY = [
-  /* 0 early      */ { sky: SKY.clear, az: -100, el: 24, sun: [2.8, 2.15, 1.42], sky_k: 1.0, amb: 0.78, expo: 0.98, warm: 0.02, haze: 0.00010, blue: 0.75, tint: [0.96, 0.98, 1.0], night: 0 },
-  /* 1 morning    */ { sky: SKY.clear, az: -96, el: 33, sun: [2.8, 2.28, 1.62], sky_k: 1.0, amb: 0.76, expo: 0.95, warm: 0.01, haze: 0.00009, blue: 0.8, tint: [0.94, 0.98, 1.0], night: 0 },
-  /* 2 midday     */ { sky: SKY.clear, az: -70, el: 46, sun: [2.8, 2.44, 1.90], sky_k: 1.0, amb: 0.74, expo: 0.92, warm: 0.0, haze: 0.00008, blue: 0.85, tint: [0.92, 0.97, 1.0], night: 0 },
-  /* 3 late gold  */ { sky: SKY.gold, az: 40, el: 8, sun: [2.7, 1.52, 0.68], sky_k: 0.95, amb: 0.76, expo: 0.98, warm: 0.05, haze: 0.00012, blue: 0.6, tint: [1.0, 0.96, 0.90], night: 0.04 },
-  /* 4 dusk       */ { sky: SKY.dusk, az: 24, el: 1.5, sun: [0.34, 0.16, 0.12], sky_k: 0.52, amb: 0.52, expo: 1.05, warm: -0.04, haze: 0.00011, blue: 0.7, tint: [0.72, 0.80, 1.06], night: 0.85 },
-  /* 5 night      */ { sky: SKY.dusk, az: 24, el: 24, sun: [0.045, 0.065, 0.11], sky_k: 0.10, amb: 0.12, expo: 1.25, warm: -0.10, haze: 0.00012, blue: 0.6, tint: [0.62, 0.85, 1.35], night: 1 },
+  /* 0 sunrise     */ { sky: SKY.dawn, az: -66, el: 12.5, sun: [3.1, 2.02, 1.04], sky_k: 1.0, amb: 0.92, expo: 1.0, warm: 0.04, haze: 0.00013, blue: 0.6, tint: [1.03, 0.97, 0.89], night: 0, top: paint('#a3b7b4'), low: paint('#f6dcb2'), wash: 0.55 },
+  /* 1 morning     */ { sky: SKY.clear, az: -92, el: 27, sun: [2.95, 2.26, 1.48], sky_k: 1.0, amb: 0.82, expo: 0.97, warm: 0.01, haze: 0.00010, blue: 0.72, tint: [0.98, 0.98, 0.96], night: 0, top: paint('#74a3b6'), low: paint('#f3e3c6'), wash: 0.72 },
+  /* 2 midday      */ { sky: SKY.clear, az: -74, el: 40, sun: [2.85, 2.36, 1.72], sky_k: 1.0, amb: 0.78, expo: 0.94, warm: 0.0, haze: 0.00009, blue: 0.8, tint: [0.95, 0.98, 1.0], night: 0, top: paint('#7ea6b4'), low: paint('#eee2ca'), wash: 0.55 },
+  /* 3 clouds      */ { sky: SKY.day, az: 34, el: 38, sun: [2.8, 2.30, 1.66], sky_k: 1.0, amb: 0.80, expo: 0.95, warm: 0.0, haze: 0.00009, blue: 0.8, tint: [0.96, 0.98, 1.0], night: 0, top: paint('#7fa4b0'), low: paint('#efe1c6'), wash: 0.42 },
+  /* 4 afternoon   */ { sky: SKY.day, az: -112, el: 26, sun: [2.95, 2.10, 1.28], sky_k: 1.0, amb: 0.82, expo: 0.97, warm: 0.02, haze: 0.00010, blue: 0.7, tint: [1.0, 0.98, 0.94], night: 0, top: paint('#86a4a8'), low: paint('#f3dcb4'), wash: 0.45 },
+  /* 5 late gold   */ { sky: SKY.gold, az: 48, el: 14, sun: [3.0, 1.84, 0.92], sky_k: 0.98, amb: 0.82, expo: 0.98, warm: 0.04, haze: 0.00012, blue: 0.6, tint: [1.02, 0.96, 0.88], night: 0, top: paint('#93a19c'), low: paint('#f3cf95'), wash: 0.35 },
+  /* 6 sunset      */ { sky: SKY.gold, az: 40, el: 7, sun: [2.8, 1.46, 0.60], sky_k: 0.95, amb: 0.78, expo: 0.98, warm: 0.05, haze: 0.00012, blue: 0.6, tint: [1.0, 0.95, 0.88], night: 0.05, top: paint('#7f8f90'), low: paint('#f0b872'), wash: 0.25 },
+  /* 7 blue hour   */ { sky: SKY.dusk, az: 30, el: 2.6, sun: [0.92, 0.50, 0.28], sky_k: 0.62, amb: 0.74, expo: 1.10, warm: -0.02, haze: 0.00010, blue: 0.7, tint: [0.74, 0.86, 0.98], night: 0.85, top: paint('#24505f'), low: paint('#e0a468'), wash: 0.74 },
+  /* 8 evening     */ { sky: SKY.dusk, az: 24, el: 1.6, sun: [0.50, 0.27, 0.17], sky_k: 0.55, amb: 0.62, expo: 1.10, warm: -0.02, haze: 0.00010, blue: 0.7, tint: [0.70, 0.85, 1.0], night: 1, top: paint('#1d4654'), low: paint('#d79a60'), wash: 0.76 },
+  /* the day of the viaduct: 9 before sunrise, 10 morning, 11 midday, 12 late sun, 13 lamps on */
+  { sky: SKY.clear, az: -80, el: 9, sun: [0.34, 0.40, 0.46], sky_k: 0.42, amb: 0.42, expo: 1.0, warm: -0.03, haze: 0.00022, blue: 0.5, tint: [0.72, 0.92, 1.0], night: 0.2, top: paint('#2b5260'), low: paint('#8ba7a5'), wash: 0.86 },
+  { sky: SKY.clear, az: -84, el: 18, sun: [2.9, 2.06, 1.24], sky_k: 0.95, amb: 0.78, expo: 0.98, warm: 0.02, haze: 0.00013, blue: 0.68, tint: [1.0, 0.98, 0.92], night: 0, top: paint('#7fa7b2'), low: paint('#f4dfba'), wash: 0.72 },
+  { sky: SKY.day, az: -70, el: 40, sun: [2.85, 2.36, 1.72], sky_k: 1.0, amb: 0.78, expo: 0.95, warm: 0.0, haze: 0.00009, blue: 0.8, tint: [0.96, 0.98, 1.0], night: 0, top: paint('#78a2b2'), low: paint('#efe2c8'), wash: 0.45 },
+  { sky: SKY.gold, az: -58, el: 12, sun: [3.0, 1.72, 0.80], sky_k: 0.95, amb: 0.78, expo: 0.99, warm: 0.05, haze: 0.00012, blue: 0.6, tint: [1.02, 0.95, 0.86], night: 0.1, top: paint('#7f9698'), low: paint('#f3c583'), wash: 0.5 },
+  { sky: SKY.dusk, az: -128, el: 5, sun: [1.55, 0.86, 0.46], sky_k: 0.78, amb: 0.95, expo: 1.12, warm: 0.0, haze: 0.00012, blue: 0.7, tint: [0.80, 0.88, 0.98], night: 1, top: paint('#2a5866'), low: paint('#e9b274'), wash: 0.78 },
 ];
 
 /* c: clock · f: front of the laid road · camera s r u → target s r u · dx: lens slid sideways · fov · h: hour (row above) · mist: top, density · near and far shadow reach · focus */
@@ -40,8 +55,8 @@ export const LAST = KEYS[KEYS.length - 1].c;
 /** The two skies around hour h, and how far one has given way to the other. */
 export function light(h, day = DAY) {
   const i = Math.min(day.length - 2, Math.max(0, Math.floor(h))), k = clamp(h - i), a = day[i], b = day[i + 1], o = { a, b, k, sky: smooth(0.15, 0.85, k) };
-  for (const n of ['sky_k', 'amb', 'expo', 'warm', 'haze', 'blue', 'night', 'el', 'az', 'con', 'sat']) o[n] = lerp(a[n] ?? 1, b[n] ?? 1, k);
-  for (const n of ['sun', 'tint']) o[n] = a[n].map((v, q) => lerp(v, b[n][q], k));
+  for (const n of ['sky_k', 'amb', 'expo', 'warm', 'haze', 'blue', 'night', 'el', 'az', 'con', 'sat', 'wash']) o[n] = lerp(a[n] ?? 1, b[n] ?? 1, k);
+  for (const n of ['sun', 'tint', 'top', 'low']) o[n] = a[n].map((v, q) => lerp(v, b[n][q], k));
   return o;
 }
 export function moment(c) { const o = {}; for (const k in T) o[k] = T[k](c); return o; }

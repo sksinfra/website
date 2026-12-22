@@ -335,3 +335,22 @@ export const barge = (() => {
   for (let i = 0; i < 9; i++) both((s) => { const x = lerp(-15, 15, i / 8); m.tube([[x, 1.5, s * 7.35], [x, 1.95, s * 7.35]], 0.16, BLACK, 8); });
   return m.done();
 })();
+
+/* A tower crane: its mast, and separately the arm that swings. Heights are above the road; the mast goes down to the valley floor. */
+export const mast = (() => {
+  const m = mesh(), lo = -96, hi = 74, w = 1.15, step = 6.8;
+  for (const x of [-w, w]) for (const z of [-w, w]) m.beam([x, lo, z], [x, hi, z], 0.24, YELLOW);
+  for (let y = lo, i = 0; y < hi - 1; y += step, i++) { const t = Math.min(hi, y + step), e = i % 2 ? 1 : -1; for (const k of [-w, w]) { m.beam([k, y, -w * e], [k, t, w * e], 0.13, YELLOW); m.beam([-w * e, y, k], [w * e, t, k], 0.13, YELLOW); } }
+  return m.done();
+})();
+export const jib = (() => {
+  const m = mesh(), y = 75.4, L = 52, B = -17;
+  m.box(0, y - 0.4, 0, 3.0, 1.2, 3.0, YELLOW, 0.1).box(1.9, y - 2.4, 1.6, 1.7, 2.2, 2.2, WHITE, 0.1).box(1.9, y - 1.6, 2.3, 1.75, 1.0, 1.2, GLASS, 0.04);
+  for (const x of [-0.8, 0.8]) m.beam([x, y, B], [x, y, L], 0.22, YELLOW);
+  m.beam([0, y + 1.7, 2], [0, y + 1.7, L - 3], 0.22, YELLOW);
+  for (let z = 2, i = 0; z < L - 5; z += 3.2, i++) for (const x of [-0.8, 0.8]) { m.beam([x, y, z], [0, y + 1.7, z + 1.6], 0.11, YELLOW); m.beam([0, y + 1.7, z + 1.6], [x, y, z + 3.2], 0.11, YELLOW); }
+  m.beam([0, y, 0], [0, y + 9, 0], 0.5, YELLOW); for (const z of [L * 0.62, L * 0.3]) m.beam([0, y + 9, 0], [0, y + 1.7, z], 0.1, STEEL); m.beam([0, y + 9, 0], [0, y + 0.2, B + 1], 0.12, STEEL);
+  for (const z of [B + 1.4, B + 3.6]) m.box(0, y - 2.4, z, 2.2, 3.0, 1.8, CANVAS, 0.05);
+  const h = 30; m.box(0, y - 0.6, h, 1.4, 0.5, 1.8, STEEL, 0.05); for (const x of [-0.35, 0.35]) m.beam([x, y - 1, h], [x, y - 30, h], 0.07, ROPE); m.box(0, y - 32.5, h, 5.5, 1.6, 2.4, CANVAS, 0.05);
+  return m.done();
+})();

@@ -89,22 +89,27 @@ export function buildWorks(land, { signs = [] } = {}) {
     }
   };
 
-  /* ---------------- the viaduct, standing from the start ---------------- */
+  /* ---------------- the viaduct: it stands from the start, and can be taken back to a drawing (its clock runs from -3 to -2) ---------------- */
   for (let s = AT.valley[0] - 90; s <= AT.valley[1] + 40; s += 10) {
     tag = s;
-    const y = road(s), q = yaw(s);
-    put('box', W(s, 0, y - 1.15), [37, 1.3, 10.3], q, C.board, 0, -9, 0.2, 0, 0);
-    put('box', W(s, 0, y - 3.3), [15, 3, 10.3], q, C.cool, 0, -9, 0.2, 0, 0);
+    const y = road(s), q = yaw(s), when = overValley(s);
+    put('box', W(s, 0, y - 1.15), [37, 1.3, 10.3], q, C.board, 0, when, 0.05, -9, 0);
+    put('box', W(s, 0, y - 3.3), [15, 3, 10.3], q, C.cool, 0, when, 0.05, -9, 0);
+    if (((s - 330) / 10) % 4 === 2) {
+      const lit = -2.13 + 0.07 * (s - 330) / 900;
+      bar(W(s, 0, y), W(s, 0, y + 11.5), 0.42, C.steel, 4, lit, 0.05, -12, 'box');
+      for (const d of [-1, 1]) { bar(W(s, 0, y + 11), W(s, d * 5.4, y + 12.1), 0.26, C.steel, 4, lit + 0.01, 0.05, -12); put('box', W(s, d * 5.8, y + 12), [2.6, 0.34, 0.9], q, C.lamp, 1, lit + 0.01, 0.05, -12, 0); }
+    }
   }
-  for (const s of AT.pylons) {
+  for (const [j, s] of AT.pylons.entries()) {
     tag = s;
     const y = road(s), q = yaw(s), g = Math.min(land.level(s, 0), -20) - 10, h = y - 4.6 - g;
-    for (const d of [-6, 6]) put('taper', W(s + d, 0, g + h / 2), [15, h, 7], q, C.board, 0, -9, 0.2, 0, 0.1);
+    for (const d of [-6, 6]) put('taper', W(s + d, 0, g + h / 2), [15, h, 7], q, C.board, 0, -2.96 + j * 0.035, 0.17, -h, 0.1);
     // an A along the road, then one mast
     const foot = [W(s - 13, 0, y - 0.6), W(s + 13, 0, y - 0.6)], knee = W(s, 0, y + 50), top = W(s, 0, y + 92);
-    for (const f of foot) bar(f, knee, 3.4, C.board, 0, -9, 0.2, 0, 'box', 3.4);
-    bar(knee, top, 3.6, C.board, 0, -9, 0.2, 0, 'taper', 3.2);
-    for (let i = 0; i < 12; i++) for (const d of [-1, 1]) bar(W(s + d * (20 + i * 8.3), 0, y - 0.4), W(s, 0, y + 52 + i * 3.2), 0.34, C.board, 4, -9, 0.2, 0);
+    for (const f of foot) bar(f, knee, 3.4, C.board, 0, -2.80 + j * 0.03, 0.12, -56, 'box', 3.4);
+    bar(knee, top, 3.6, C.board, 0, -2.74 + j * 0.03, 0.14, -96, 'taper', 3.2);
+    for (let i = 0; i < 12; i++) for (const d of [-1, 1]) bar(W(s + d * (20 + i * 8.3), 0, y - 0.4), W(s, 0, y + 52 + i * 3.2), 0.34, C.board, 4, overValley(s + d * (20 + i * 8.3)) + 0.045, 0.02, 0);
   }
 
   /* ---------------- 1. the interchange: a cloverleaf ---------------- */
@@ -119,7 +124,7 @@ export function buildWorks(land, { signs = [] } = {}) {
     for (const b of [-1, 1]) {
       const at = (u) => [c + (b > 0 ? 78 : 210) * smooth(330, 900, u), b * u], lie = (u) => { const [s, t] = at(u), f = path.at(s, t); return Math.max(u < 400 ? land.level(s, t) : -99, land.surface(f.x, f.z)); };
       const us = [], low = [], arm = [];
-      for (let u = END; u <= (b > 0 ? 1100 : 640); u += 6) { us.push(u); low.push(Math.max(lie(u - 5), lie(u), lie(u + 5)) + 0.6); }
+      for (let u = END; u <= (b > 0 ? 560 : 640); u += 6) { us.push(u); low.push(Math.max(lie(u - 5), lie(u), lie(u + 5)) + 0.6); }
       let ys = us.map((u) => Math.max(...us.map((v, i) => low[i] - 0.14 * Math.abs(u - v)))); ys[0] = level(END);
       for (let n = 0; n < 30; n++) ys = ys.map((y, i) => (i === 0 || i === ys.length - 1 ? y : (ys[i - 1] + 2 * y + ys[i + 1]) / 4));
       us.forEach((u, i) => { const p = W(...at(u), ys[i]); arm.push(p); for (let x = -16; x <= 16; x += 4) for (let z = -16; z <= 16; z += 4) if (x * x + z * z < 260) cleared.add(KEY(p[0] + x, p[2] + z)); });
@@ -471,7 +476,23 @@ export function rigs(land, c) {
   });
   return out;
 }
+/** When the viaduct's deck reaches s: out from each pylon on both sides at once, and in from the two banks. */
+export function overValley(s) {
+  const a = AT.valley[0] - 90, b = AT.valley[1] + 40, [p, , q] = AT.pylons;
+  if (s < a || s > b) return -9;
+  if (s < p - 124) return lerp(-2.62, -2.31, (s - a) / (p - 124 - a));
+  if (s > q + 124) return lerp(-2.62, -2.31, (b - s) / (b - q - 124));
+  return -2.64 + 0.34 * Math.min(...AT.pylons.map((v) => Math.abs(s - v))) / 124;
+}
+/** What works on the viaduct while its deck grows: a frame at each tip, and a crane beside each pylon. */
+export function valleyRigs(c) {
+  if (c < -2.985 || c > -2.02) return { frames: [], cranes: 0 };
+  const u = (c + 2.64) / 0.34, frames = [];
+  if (u > 0.06 && u < 0.99) for (const s of AT.pylons) for (const d of [-1, 1]) frames.push({ s: s + d * 124 * u, d, drop: 9 * (1 - ((u * 12) % 1)) });
+  return { frames, cranes: smooth(-2.985, -2.93, c) * (1 - smooth(-2.12, -2.05, c)) };
+}
 function overRiver(s) {
+  if (s > AT.valley[0] - 90 && s < AT.valley[1] + 40) return overValley(s) + 0.04;
   if (s <= AT.abut[0] || s >= AT.abut[1]) return -9;
   let when = 2.96;
   AT.piers.forEach((p, j) => { const k = Math.max(0, (Math.abs(s - p) - 3.2) / 5.35); if (k < 10.4) when = Math.min(when, segment(j, Math.ceil(k)) + LIFT.dur + 0.004); });
