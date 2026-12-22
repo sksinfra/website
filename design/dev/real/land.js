@@ -92,8 +92,19 @@ const zone = (s, t, a, b, l, r, f) => smooth(a - f, a, s) * (1 - smooth(b, b + f
 /** How hilly the country is at s: the start is upland, the middle a plain, with one more range before the end. */
 const upland = (s) => 1 - smooth(1250, 2300, s) + 0.42 * smooth(3950, 4350, s) * (1 - smooth(4650, 5050, s));
 
+/* the interchange: how far the lanes of its ramps reach out beside the main road, and the cutting in which the cross road goes on through the hills */
+export const JOINS = { loop: 59, off: 268, run: 34, end: 388 };
+export const lane = (s) => { const d = Math.abs(s - AT.cross); return d <= JOINS.loop ? 24.9 : d >= JOINS.off && d <= JOINS.end ? lerp(24.9, 16.4, clamp((d - JOINS.off - JOINS.run) / (JOINS.end - JOINS.off - JOINS.run))) : 0; };
+export const climb = (u) => (u > 270 ? 0.05 * (u - 270) ** 2 / (u - 230) : 0) - 3.4;             // the cross road's height against the main one, u metres out
+
 /** The ground's height at a place, given both its road coordinates and its map coordinates. */
 export function height(s, t, x, z) {
+  const u = Math.abs(t), o = Math.abs(s - AT.cross), h = ground(s, t, x, z, u < 200 && o < 400 ? Math.max(0, lane(s) - 16.4) : 0);
+  return u > 285 && u < 440 && o < 90 ? Math.min(h, road(AT.cross) + climb(u) - 1.3 + 1.9 * Math.max(0, o - lerp(21, 13.5, clamp((u - 270) / 60)))) : h;
+}
+/** The same before the interchange was dug: what the planting goes by. */
+export const natural = (s, t, x, z) => ground(s, t, x, z, 0);
+function ground(s, t, x, z, extra) {
   const at = Math.abs(t), n = hills(x, z), yr = road(s) - 4.4, tt = clamp(t, -700, 700), up = upland(s);
   let h = plain(s) + relief(s) * (n - 0.3) * 1.25 * smooth(16, 250, at) * (1 - 0.5 * smooth(700, 1800, at) * (1 - up)) + 7 * (noise(x / 58, z / 58) - 0.5) * smooth(26, 80, at);
 
@@ -129,7 +140,7 @@ export function height(s, t, x, z) {
 
   // cut and fill: the ground meets the formation at an honest slope, except where a structure carries the road
   const railway = smooth(AT.rail[0] - 40, AT.rail[0] + 30, s) * (1 - smooth(AT.rail[1] - 30, AT.rail[1] + 40, s));
-  const half = HW + 3 + (t < 0 ? 46 * railway : 0), e = Math.max(0, at - half);
+  const half = HW + 3 + extra + (t < 0 ? 46 * railway : 0), e = Math.max(0, at - half);
   const steep = lerp(0.62, 1.9, Math.exp(-(((s - AT.cut) / 150) ** 2)));
   const out = at < 700 ? lerp(clamp(h, yr - e * 0.6, yr + e * steep), h, Math.max(v, w, smooth(420, 700, at))) : h;
   // the way in to the underpass, dug out of the embankment
@@ -215,6 +226,7 @@ export function buildLand() {
   for (let j = 0; j < nZ; j++) for (let i = 0; i < nX; i++) {
     const { s, t } = path.find(xs[i], zs[j]), k = j * nX + i;
     H[k] = height(s, t, xs[i], zs[j]) - (s > S0 && s < S1 ? 34 * (1 - smooth(330, 400, Math.abs(t))) : 0);
+    if (Math.abs(s - AT.cross) < 110 && Math.abs(t) > 270 && Math.abs(t) < 430) for (let a = -40; a <= 40; a += 20) for (let b = -40; b <= 40; b += 20) if (Math.abs(t + b) < 424) H[k] = Math.min(H[k], groundAt(s + a, t + b) - 5);      // under the cutting of the cross road
     ST[k * 2] = s; ST[k * 2 + 1] = t;
   }
   const buf = new ArrayBuffer(nX * nZ * STRIDE), F = new Float32Array(buf), B = new Uint8Array(buf), rows = [];

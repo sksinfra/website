@@ -12,7 +12,7 @@ export class Stream {
     canvas.addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, p = this.last; this.last = [x, y]; if (p && Math.abs(y - p[1]) + Math.abs(x - p[0]) > 2) { this.plucks.push({ x, y, v: clamp((y - p[1]) / 14, -1, 1), t: this.t }); if (this.plucks.length > 9) this.plucks.shift(); } }); canvas.addEventListener('pointerleave', () => { this.last = null; });
   }
   resize() { const r = this.canvas.getBoundingClientRect(), d = Math.min(2, this.dpr ?? devicePixelRatio); this.w = r.width; this.h = r.height; this.d = d; const W = Math.round(r.width * d), H = Math.round(r.height * d); if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
-    const m = this.margin, w = (this.w - 2 * m) / 4, X = (k) => m + w * k; this.gap = Math.min(1.9, this.h * 0.32 / this.n); this.top = this.h * 0.25; this.low = this.h * 0.75;
+    const m = this.margin, w = (this.w - 2 * m) / 4, X = (k) => m + w * k; this.gap = Math.min(1.9, this.h * (m < 40 ? 0.32 : 0.36) / this.n); this.top = this.h * 0.25; this.low = this.h * 0.75;
     this.knots = [[-40, -10], [X(0.24), X(0.76)], [X(1.30), X(1.70)], [X(2.24), X(2.76)], [X(3.12), X(3.34)], [X(3.72), X(3.90)], [this.w + 10, this.w + 40]]; if (m < 40) { this.knots[0] = [-30, -14]; this.knots[5] = [X(3.76), X(3.92)]; } if (this.y) this.y = this.old = this.lay(this.name); }
   /** Where each strand is at each knot. */
   lay(name) { const { n, gap } = this; return this.s.map((s, i) => MODELS[name].map((q) => { const k = Math.round(q * n), up = i < k, m = up ? k : n - k, r = up ? i : i - k; return (up ? this.top : this.low) + (r - (m - 1) / 2) * gap; })); }

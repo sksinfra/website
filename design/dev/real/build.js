@@ -5,6 +5,7 @@
  *   ribbons  surfaces swept along a line: the carriageways, ramps, embankments, rails.
  * The clock runs with the page: 0 at the top, then one unit for each of the seven sectors.
  */
+import { guard, interchange } from './cross.js';
 import { TAU, clamp, lerp, norm, qFromUp, qMul, qYaw, rng, smooth, noise } from './math.js';
 import { AT, HW, RIVER_Y, S0, S1, path, road } from './land.js';
 
@@ -60,7 +61,7 @@ function solids() {
     p([d, f, e, a]); p([b, e, f, c]); p([a, e, b]); p([c, f, d]);
     return { v, ix };
   };
-  return { box: box(), taper: box(0.62), cyl: cyl(18), rod: cyl(5, 1, false), cone: cyl(18, 0.02, false), ball: ball(), gable: gable() };
+  return { box: box(), taper: box(0.62), cyl: cyl(18), round: cyl(84), dome: cyl(84, 0.02, false), rod: cyl(5, 1, false), cone: cyl(18, 0.02, false), ball: ball(), gable: gable() };
 }
 
 export function buildWorks(land, { signs = [] } = {}) {
@@ -68,7 +69,7 @@ export function buildWorks(land, { signs = [] } = {}) {
   /** Marks a disc of ground as built on. */
   const mark = (x, z, r) => { for (let i = -r; i <= r; i += 3) for (let j = -r; j <= r; j += 3) if (i * i + j * j <= r * r + 4) taken.add(KEY(x + i, z + j)); };
   const markLine = (pts, r) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 4); for (let k = 0; k <= n; k++) mark(lerp(a[0], b[0], k / n), lerp(a[2], b[2], k / n), r); } };
-  for (const k of ['box', 'taper', 'cyl', 'rod', 'cone', 'ball', 'gable']) parts[k] = [];
+  for (const k of ['box', 'taper', 'cyl', 'round', 'dome', 'rod', 'cone', 'ball', 'gable']) parts[k] = [];
   let tag = 0;                                           // the s a part is filed under, for culling
   /** One part. at: when it arrives on the clock; lift: how far above (or, negative, below) its place it starts. */
   const put = (shape, pos, size, quat, col, mat = 0, at = -9, dur = 0.2, lift = 0, foot = 0.35) => {
@@ -112,46 +113,9 @@ export function buildWorks(land, { signs = [] } = {}) {
     for (let i = 0; i < 12; i++) for (const d of [-1, 1]) bar(W(s + d * (20 + i * 8.3), 0, y - 0.4), W(s, 0, y + 52 + i * 3.2), 0.34, C.board, 4, overValley(s + d * (20 + i * 8.3)) + 0.045, 0.02, 0);
   }
 
-  /* ---------------- 1. the interchange: a cloverleaf ---------------- */
+  /* ---------------- 1. the interchange ---------------- */
   const ribbons = ribbon();
-  {
-    const c = AT.cross, y0 = road(c), over = 9.4;
-    const level = (t) => y0 - 3.4 + (over + 3.4) * (1 - smooth(34, 205, Math.abs(t)));       // the cross road climbs over the main one
-    const pts = [], END = 270;
-    for (let t = -END; t <= END; t += 6) pts.push(W(c, t, level(t)));
-    ribbons.sweep(pts, 8.5, { style: 2, t0: 0.54, t1: 0.91, thick: 1.5, side: 0 }); markLine(pts, 13);
-    // on both sides it runs on over the hills as the old road it joins: it climbs with the ground, on a low bank
-    for (const b of [-1, 1]) {
-      const at = (u) => [c + (b > 0 ? 78 : 210) * smooth(330, 900, u), b * u], lie = (u) => { const [s, t] = at(u), f = path.at(s, t); return Math.max(u < 400 ? land.level(s, t) : -99, land.surface(f.x, f.z)); };
-      const us = [], low = [], arm = [];
-      for (let u = END; u <= (b > 0 ? 560 : 640); u += 6) { us.push(u); low.push(Math.max(lie(u - 5), lie(u), lie(u + 5)) + 0.6); }
-      let ys = us.map((u) => Math.max(...us.map((v, i) => low[i] - 0.14 * Math.abs(u - v)))); ys[0] = level(END);
-      for (let n = 0; n < 30; n++) ys = ys.map((y, i) => (i === 0 || i === ys.length - 1 ? y : (ys[i - 1] + 2 * y + ys[i + 1]) / 4));
-      us.forEach((u, i) => { const p = W(...at(u), ys[i]); arm.push(p); for (let x = -16; x <= 16; x += 4) for (let z = -16; z <= 16; z += 4) if (x * x + z * z < 260) cleared.add(KEY(p[0] + x, p[2] + z)); });
-      if (b < 0) arm.reverse();
-      ribbons.sweep(arm, 8.5, { style: 2, t0: -9, t1: -9, thick: 0.6 }); ribbons.bank(arm, 8.7, 0.5, 9, 6);
-    }
-    tag = c;
-    for (const t of [-27, 0, 27]) for (const d of [-4.5, 4.5]) put('cyl', W(c + d, t, y0 - 3 + (over - 0.6) / 2), [1.7, over + 1.6, 1.7], null, C.board, 0, 0.42, 0.25, -8);
-    const r = 46;
-    for (const a of [-1, 1]) for (const b of [-1, 1]) {
-      const cs = c + a * (r + 13), ct = b * (r + 20.5), loop = [], ramp = [];
-      for (let i = 0; i <= 56; i++) {
-        const k = i / 56, w = -Math.PI / 2 - k * Math.PI * 1.5;           // from beside the main road, the long way round, to the cross road
-        const s = cs - a * Math.cos(w) * r, t = ct + b * Math.sin(w) * r;
-        loop.push(W(s, t, lerp(road(s) + 0.1, level(ct) + 0.1, smooth(0.1, 0.95, k))));
-      }
-      markLine(loop, 8);
-      ribbons.sweep(loop, 4.4, { style: 3, t0: 0.48 + 0.05 * (a + 1) + 0.05 * (b + 1), t1: 0.84 + 0.05 * (a + 1), thick: 1 });
-      const P = [[c + a * 268, b * 20.5], [c + a * 176, b * 66], [c + a * 78, b * 142], [c + a * 13.5, b * 262]];
-      for (let i = 0; i <= 44; i++) {
-        const k = i / 44, m = 1 - k, q = [0, 1].map((n) => m * m * m * P[0][n] + 3 * m * m * k * P[1][n] + 3 * m * k * k * P[2][n] + k * k * k * P[3][n]);
-        ramp.push(W(q[0], q[1], lerp(road(q[0]) + 0.05, level(262) + 0.05, smooth(0.05, 0.9, k))));
-      }
-      markLine(ramp, 8);
-      ribbons.sweep(ramp, 4.6, { style: 3, t0: 0.55, t1: 0.95, thick: 1 });
-    }
-  }
+  interchange({ ribbons, put, W, yaw, mark, land, C, file: (s) => { tag = s; }, clear: (p, r) => { for (let x = -r; x <= r; x += 4) for (let z = -r; z <= r; z += 4) if (x * x + z * z < r * r + 4) cleared.add(KEY(p[0] + x, p[2] + z)); } });
 
   /* ---------------- 2. the town the bypass goes round ---------------- */
   {
@@ -260,9 +224,9 @@ export function buildWorks(land, { signs = [] } = {}) {
     const [a, b] = AT.water, g = land.level((a + b) / 2, 140), tank = (s, t, r, h, when) => {
       tag = s;
       const p = W(s, t, 0); mark(p[0], p[2], r + 4);
-      put('cyl', [p[0], g + 0.12, p[2]], [r * 2 + 7, 0.3, r * 2 + 7], null, C.cool, 0, when - 0.1, 0.2, -1, 0);
-      put('cyl', [p[0], g + h / 2, p[2]], [r * 2, h, r * 2], null, C.board, 0, when, 0.3, -h - 1);
-      put('cyl', [p[0], g + h / 2 + 0.08, p[2]], [r * 2 - 2.6, h, r * 2 - 2.6], null, C.water, 2, when + 0.3, 0.4, -h * 0.8);
+      put('round', [p[0], g + 0.12, p[2]], [r * 2 + 7, 0.3, r * 2 + 7], null, C.cool, 0, when - 0.1, 0.2, -1, 0);
+      put('round', [p[0], g + h / 2, p[2]], [r * 2, h, r * 2], null, C.board, 0, when, 0.3, -h - 1);
+      put('round', [p[0], g + h / 2 + 0.08, p[2]], [r * 2 - 2.6, h, r * 2 - 2.6], null, C.water, 2, when + 0.3, 0.4, -h * 0.8);
       put('cyl', [p[0], g + h / 2 + 1.2, p[2]], [3.4, h + 2.4, 3.4], null, C.board, 0, when + 0.05, 0.3, -h);
       put('box', [p[0], g + h + 1.7, p[2]], [r * 2 + 1, 0.6, 1.7], qYaw(when * 9), C.cool, 0, when + 0.25, 0.3, 14, 0);
     };
@@ -278,8 +242,8 @@ export function buildWorks(land, { signs = [] } = {}) {
     // the elevated reservoir
     const e = W(a + 210, 196, 0); tag = a + 210; mark(e[0], e[2], 13);
     for (let i = 0; i < 8; i++) { const k = i / 8 * TAU; put('cyl', [e[0] + Math.cos(k) * 8.6, g + 13, e[2] + Math.sin(k) * 8.6], [1.5, 26, 1.5], null, C.board, 0, 4.2, 0.35, -27); }
-    for (const y of [9, 18]) put('cyl', [e[0], g + y, e[2]], [18.6, 0.9, 18.6], null, C.cool, 0, 4.28, 0.3, -20);
-    put('cyl', [e[0], g + 31.5, e[2]], [24, 11, 24], null, C.board, 0, 4.4, 0.3, 26, 0); put('cone', [e[0], g + 39.2, e[2]], [24.6, 4.6, 24.6], null, C.roof, 0, 4.46, 0.3, 30, 0);
+    for (const y of [9, 18]) put('round', [e[0], g + y, e[2]], [18.6, 0.9, 18.6], null, C.cool, 0, 4.28, 0.3, -20);
+    put('round', [e[0], g + 31.5, e[2]], [24, 11, 24], null, C.board, 0, 4.4, 0.3, 26, 0); put('dome', [e[0], g + 39.2, e[2]], [24.6, 4.6, 24.6], null, C.roof, 0, 4.46, 0.3, 30, 0);
     // the main, laid length by length beside the road
     for (let s = a - 120; s < b + 170; s += 12) {
       tag = s;
@@ -355,8 +319,8 @@ export function buildWorks(land, { signs = [] } = {}) {
     // roller doors with a canopy over them, along both long sides of a shed
     const doors = (B, across, along, h, n) => { for (const m of [-1, 1]) for (let k = 0; k < n; k++) { const u = (k - (n - 1) / 2) * along / n; B(u, m * (across / 2 + 0.06), 2.6, [0.24, 5.0, 4.4], k % 3 === 1 ? [70, 86, 96] : [172, 174, 170], MAT.sheet); B(u, m * (across / 2 + 1.1), 5.7, [2.4, 0.16, 5.6], [96, 104, 108], 4); } B(0, 0, 0.7, [across + 0.4, 1.4, along + 0.4], [150, 146, 136], 0, 0.2); };
     for (const m of [-1, 1]) {
-      for (const t of [118, 226]) { const p = []; for (let s = a - 6; s <= b + 6; s += 8) p.push(W(s, m * t, g + 0.5)); ribbons.sweep(p, 5, { style: 7, t0: 5.95, t1: 6.4, thick: 0.6 }); markLine(p, 7); }
-      for (let i = 0; i <= 5; i++) { const s = lerp(a, b, i / 5), p = []; for (let t = HW + 3; t <= 322; t += 7) p.push(W(s, m * t, lerp(road(s) - 1.2, g + 0.52, smooth(HW + 4, 58, t)))); ribbons.sweep(p, 5, { style: 7, t0: 6.05 + i * 0.05, t1: 6.4 + i * 0.05, thick: 0.6 }); markLine(p, 7); }
+      for (const t of [37, 118, 226, 322]) { const p = []; for (let s = a - 6; s <= b + 6; s += 8) p.push(W(s, m * t, g + (t === 37 ? 0.55 : 0.5))); ribbons.sweep(p, t === 37 ? 3.8 : 5, { style: 7, t0: 5.95, t1: 6.4, thick: 0.6 }); markLine(p, 7); }
+      for (let i = 0; i <= 5; i++) { const s = lerp(a, b, i / 5), p = []; for (let k = 0; k <= 41; k++) p.push(W(s, m * lerp(35, 324, k / 41), g + 0.52)); ribbons.sweep(p, 5, { style: 7, t0: 6.05 + i * 0.05, t1: 6.4 + i * 0.05, thick: 0.6 }); markLine(p, 7); }
       for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
         const s = lerp(a, b, (i + 0.5) / 5), t = m * [82, 172, 272][j], deep = j === 0 ? 52 : 84, when = 6.18 + i * 0.05 + j * 0.05 + R() * 0.12, pick = (i * 5 + j * 3 + (m > 0 ? 2 : 0)) % 4;
         tag = s;
@@ -392,7 +356,7 @@ export function buildWorks(land, { signs = [] } = {}) {
   }
 
   /* ---------------- steel barrier posts along the banks ---------------- */
-  for (let s = S0; s < S1; s += 4) if (!carriedAt(s)) { tag = s; const f = path.at(s), y = road(s); for (const t of [-16.9, 16.9]) put('box', [f.x + f.rx * t, y + 0.25, f.z + f.rz * t], [0.16, 1.1, 0.16], yaw(s), C.steel, 4, -9, 0.2, 0, 0); }
+  for (let s = S0; s < S1; s += 4) if (!carriedAt(s) && guard(s) !== null) { tag = s; const f = path.at(s), y = road(s), g = guard(s); for (const t of [-g, g]) put('box', [f.x + f.rx * t, y + 0.25, f.z + f.rz * t], [0.16, 1.1, 0.16], yaw(s), C.steel, 4, -9, 0.2, 0, 0); }
 
   /* ---------------- signs over the road ---------------- */
   // each: s where it stands, t0..t1 its width across the road, y0..y1 above the road, a..b the feet of its frame
@@ -459,6 +423,23 @@ function ribbon() {
         last = row;
       }
     },
+    /** Any section carried along a line. cols: [metres to the right, metres up, its normal (right, up), the width it is painted by, 1 if a face ends here]; the first two may depend on the row. */
+    loft(pts, cols, { style, t0 = -9, t1 = -9, at = null, v = null }) {
+      const n = pts.length, is = (x, i) => (typeof x === 'function' ? x(i) : x), total = pts.reduce((a, p, i) => i ? a + Math.hypot(p[0] - pts[i - 1][0], p[2] - pts[i - 1][2]) : 0, 0) || 1;
+      let run = 0, last = null;
+      for (let i = 0; i < n; i++) {
+        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], d = norm([b[0] - a[0], 0, b[2] - a[2]]), r = [-d[2], 0, d[0]], p = pts[i];
+        if (i) run += Math.hypot(p[0] - pts[i - 1][0], p[2] - pts[i - 1][2]);
+        const when = at ? at(i) : lerp(t0, t1, run / total), row = cols.map(([out, up, no, nu, u]) => { const o = is(out, i); return V([p[0] + r[0] * o, p[1] + is(up, i), p[2] + r[2] * o], norm([r[0] * no, nu, r[2] * no]), u ?? o, v ?? run, style, when); });
+        if (last) for (let k = 0; k < row.length - 1; k++) if (!cols[k][5]) idx.push(last[k], last[k + 1], row[k + 1], last[k], row[k + 1], row[k]);
+        last = row;
+      }
+    },
+    /** A surface through rows of [place, normal, u, v]. */
+    quilt(rows, style, at) {
+      let last = null;
+      for (const q of rows) { const row = q.map(([p, n, u, v]) => V(p, n, u, v, style, at)); if (last) for (let k = 0; k < row.length - 1; k++) idx.push(last[k], last[k + 1], row[k + 1], last[k], row[k + 1], row[k]); last = row; }
+    },
     /** An earth bank on both sides of a strip: from its edges, `down` metres below the top, out and down to the ground. */
     bank(pts, w, down, out, drop) {
       let last = null, run = 0;
@@ -523,7 +504,7 @@ function mainRoad({ V, idx }) {
     let last = null;
     for (let s = S0; s <= S1; s += step) {
       if (skip && skip(s)) { last = null; continue; }
-      const f = path.at(s), y = road(s) - 1.5, when = overRiver(s), row = cols.map(([t, dy, n, style]) => V([f.x + f.rx * t, y + dy, f.z + f.rz * t], [f.rx * n[0], n[1], f.rz * n[0]], t, s, style, when));
+      const f = path.at(s), y = road(s) - 1.5, when = overRiver(s), row = cols.map(([at, dy, n, style]) => { const t = typeof at === 'function' ? at(s) : at; return V([f.x + f.rx * t, y + dy, f.z + f.rz * t], [f.rx * n[0], n[1], f.rz * n[0]], t, s, style, when); });
       if (last) for (let k = 0; k < row.length - 1; k++) if (cols[k][3] === cols[k + 1][3] && !cols[k][4]) idx.push(last[k], last[k + 1], row[k + 1], last[k], row[k + 1], row[k]);
       last = row;
     }
@@ -538,7 +519,7 @@ function mainRoad({ V, idx }) {
   }
   // concrete barriers on the structures, steel ones on the banks, and a kerbed, planted median between the carriageways
   for (const t of [-17.6, 17.6]) strip([[t - 0.26, 0, [-1, 0], 8], [t - 0.18, 2.5, [-1, 0], 8, 1], [t - 0.18, 2.5, up, 8], [t + 0.18, 2.5, up, 8, 1], [t + 0.18, 2.5, [1, 0], 8], [t + 0.26, 0, [1, 0], 8]], (s) => !carriedAt(s));
-  for (const t of [-16.9, 16.9]) { const m = Math.sign(t) * -0.1; strip([[t + m, 1.92, [m * 10, 0.5], 14], [t + m * 2.1, 2.07, [m * 10, 0], 14], [t + m, 2.2, [m * 10, -0.3], 14, 1], [t + m, 2.2, [m * 10, 0.3], 14]], carriedAt); }
+  for (const q of [-1, 1]) { const m = q * -0.1, at = (k) => (s) => q * (guard(s) ?? 16.9) + m * k; strip([[at(1), 1.92, [m * 10, 0.5], 14], [at(2.1), 2.07, [m * 10, 0], 14], [at(1), 2.2, [m * 10, -0.3], 14]], (s) => carriedAt(s) || guard(s) === null); }
   const bare = (s) => !((s > AT.valley[0] - 60 && s < AT.valley[1] + 24) || (s > AT.abut[0] && s < AT.abut[1]));
   strip([[-2.4, 0, [-1, 0], 8], [-2.4, 1.75, [-1, 0], 8, 1], [-2.4, 1.75, up, 8], [-2.12, 1.75, up, 8, 1], [2.12, 1.75, up, 8], [2.4, 1.75, up, 8, 1], [2.4, 1.75, [1, 0], 8], [2.4, 0, [1, 0], 8]]);
   strip([[-2.12, 1.70, up, 16], [2.12, 1.70, up, 16]], (s) => !bare(s));

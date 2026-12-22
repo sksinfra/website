@@ -3,12 +3,12 @@
  * and lit as solid things. Single trees near the road, whole groves in the distance.
  */
 import { clamp, lerp, noise, rng, smooth } from './math.js';
-import { AT, GORGE_Y, HW, S0, S1, cover, height, path } from './land.js';
+import { AT, GORGE_Y, HW, S0, S1, cover, height as dug, natural as height, path } from './land.js';
 import { FARM, farmToMap, mapToFarm } from './farm.js';
 
 const BIN = 300;
 export function plant(land, spots, kinds, taken, cleared) {
-  const R = rng(90210), K = {}, one = [], groves = [], shrubs = [];
+  let R = rng(90210); const K = {}, one = [], groves = [], shrubs = [];
   kinds.forEach((k, i) => (K[k.name] = i));
   const tint = () => [116 + R() * 34, 112 + R() * 40];
   const dark = { fir: 62, fir2: 56, pines: 54, neem: 14 };
@@ -16,7 +16,7 @@ export function plant(land, spots, kinds, taken, cleared) {
   const pick = (up) => { const r = R(); return up > 0.6 && r < 0.3 ? (R() < 0.6 ? 'fir' : 'fir2') : r < 0.55 ? 'neem' : r < 0.82 ? 'olive' : 'acacia'; };
   const tall = { neem: [8, 14], olive: [5, 9], acacia: [6, 10], fir: [11, 20], fir2: [8, 14], bush: [1.6, 3.4], bush2: [1.2, 2.6] };
   const size = (k) => lerp(...tall[k], Math.pow(R(), 1.3));
-  const slopeAt = (s, t, h) => Math.max(Math.abs(land.level(s + 5, t) - h), Math.abs(land.level(s, t + 5) - h)) / 5;
+  const level = (s, t) => { const f = path.at(s, t); return height(s, t, f.x, f.z); }, slopeAt = (s, t, h) => Math.max(Math.abs(level(s + 5, t) - h), Math.abs(level(s, t + 5) - h)) / 5;
   /* open ground where a camera stands or looks past */
   const open = (s, t) => (s > 4180 && s < 4460 && t > -236 && t < -84) || (s > 560 && s < 1010 && t > -760 && t < -470);
   const works = (s, t, m = 0) => open(s, t) || (s > AT.cross - 290 && s < AT.cross + 290 && Math.abs(t) < 300) || (s > AT.town[0] - 20 && s < AT.town[1] + 20 && t > 36 && t < 336) || (s > AT.rail[0] - 70 && s < AT.rail[1] + 70 && t > -112 && t < -22)
@@ -65,9 +65,11 @@ export function plant(land, spots, kinds, taken, cleared) {
   /* planting between the works: the loops of the interchange, the town, the water works and the plots */
   const inside = (a, b, l, r, step, chance, put) => { for (let s = a; s < b; s += step) for (let t = l; t < r; t += step) { if (R() > chance) continue; const f = path.at(s + R() * step, t + R() * step), q = path.find(f.x, f.z); if (Math.abs(q.t) < HW + 10 || taken(f.x, f.z)) continue; put(f.x, height(q.s, q.t, f.x, f.z), f.z, q.s); } };
   inside(AT.cross - 262, AT.cross + 262, -282, 282, 9, 0.30, (x, y, z, s) => { const g = noise(x / 40 + 7, z / 40); if (g > 0.52) tree(one, R() < 0.5 ? 'olive' : 'neem', x, y, z, 4.5 + R() * 5, s); else if (R() < 0.75) tree(shrubs, R() < 0.5 ? 'bush' : 'bush2', x, y, z, size('bush'), s); });
+  R = rng(-467135279);                  // each part has its own dice, so that a change in one leaves the others as they are
   inside(AT.town[0] - 6, AT.town[1] + 6, 40, 330, 7, 0.42, (x, y, z, s) => tree(one, R() < 0.55 ? 'neem' : 'olive', x, y, z, 5 + R() * 5, s));
   inside(AT.water[0] - 10, AT.water[1] + 14, 44, 256, 9, 0.22, (x, y, z, s) => { if (R() < 0.55) tree(one, R() < 0.5 ? 'olive' : 'neem', x, y, z, 4 + R() * 4, s); else tree(shrubs, 'bush', x, y, z, size('bush'), s); });
   inside(AT.plots[0] - 8, AT.plots[1] + 8, -326, 326, 8, 0.36, (x, y, z, s) => tree(one, R() < 0.6 ? 'olive' : 'neem', x, y, z, 4.5 + R() * 4.5, s));
+  R = rng(2078293396);
   const median = [];
   for (let s = S0 + 10; s < S1 - 10; s += 1.7) {
     if ((s > AT.valley[0] - 70 && s < AT.valley[1] + 40) || (s > AT.abut[0] - 10 && s < AT.abut[1] + 10) || Math.floor(s / 90) % 7 === 3 && s % 90 < 14) continue;
@@ -78,7 +80,7 @@ export function plant(land, spots, kinds, taken, cleared) {
   /* packed by stretch of road, so only what is near is drawn */
   const pack = (list, key, bin) => {
     const bins = new Map();
-    for (const p of list) { if (cleared(p.v[0], p.v[2])) continue; const b = Math.floor(p[key] / bin); if (!bins.has(b)) bins.set(b, []); bins.get(b).push(p); }
+    for (const p of list) { if (cleared(p.v[0], p.v[2])) continue; if (key === 's' && Math.abs(p.s - AT.cross) < 420) { const { s, t } = path.find(p.v[0], p.v[2]), d = dug(s, t, p.v[0], p.v[2]) - height(s, t, p.v[0], p.v[2]); if (d < -2) continue; p.v[1] += d; } const b = Math.floor(p[key] / bin); if (!bins.has(b)) bins.set(b, []); bins.get(b).push(p); }
     return [...bins].map(([b, l]) => {
       const buf = new ArrayBuffer(l.length * 24), F = new Float32Array(buf), U = new Uint8Array(buf);
       l.forEach((p, i) => { F.set(p.v, i * 6); U.set(p.b.map((q) => clamp(Math.round(q), 0, 255)), i * 24 + 20); });

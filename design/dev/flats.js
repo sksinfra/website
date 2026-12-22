@@ -1,10 +1,10 @@
-// node flats.js <part> <parts>   the still pictures behind next/flat.js, taken from the scenes themselves → out/flat/raw/*.png
+// node flats.js <part> <parts> [names,with,commas]   the still pictures behind next/flat.js, taken from the scenes themselves → out/flat/raw/*.png
 const { chromium } = require('playwright'), fs = require('fs');
 (async () => {
-  const [part, parts] = process.argv.slice(2).map(Number), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const [part, parts] = process.argv.slice(2, 4).map(Number), names = process.argv[4]?.split(','), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   p.on('pageerror', (e) => console.log('pageerror', e.message.slice(0, 300))); fs.mkdirSync('out/flat/raw', { recursive: true });
   const land = [['hero', 0], ['statement', 1.98], ['p0', 0.14], ['p1', 0.52], ['p2', 0.95], ...[0, 1, 2, 3, 4, 5, 6].map((i) => ['s' + i, i])], models = ['amritsar', 'raebareli', 'jhansi', 'rdss', 'bhind'], seats = [-1, 0, 1, 2, 3];
-  const jobs = [...land.map(([n, k]) => ({ n, k, only: 'land' })), { n: 'evening', only: 'land' }, ...models.map((n) => ({ n, only: 'models' })), ...seats.map((k) => ({ n: k < 0 ? 'table' : 'seat' + k, k, only: 'table' }))].filter((_, i, a) => Math.floor(i * parts / a.length) === part);
+  const jobs = [...land.map(([n, k]) => ({ n, k, only: 'land' })), { n: 'evening', only: 'land' }, ...models.map((n) => ({ n, only: 'models' })), ...seats.map((k) => ({ n: k < 0 ? 'table' : 'seat' + k, k, only: 'table' }))].filter((j) => !names || names.includes(j.n)).filter((_, i, a) => Math.floor(i * parts / a.length) === part);
   for (const only of new Set(jobs.map((j) => j.only))) {
     await p.goto(`http://127.0.0.1:8900/__dev/next/index.html?manual&ms=4&taps=10&sh=2048&dpr=1&only=${only}&base=../out/pack/`); await p.waitForFunction(() => window.ready || window.fail, null, { timeout: 120000 });
     for (const j of jobs.filter((q) => q.only === only)) {

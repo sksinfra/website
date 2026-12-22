@@ -51,21 +51,22 @@ const stage = {
   /** Which words stand in the sky and what the pane says. */
   words(x) {
     const cover = ramp(...T.cover, x), back = ramp(T.open[0] + 0.12, T.open[1] - 0.04, x), p = line(T.b0, T.b1, x), say = x < 1 ? 'hero' : x < T.open[1] - 0.16 ? 'statement' : x < (T.leave + T.s0) / 2 ? 'p' + Math.min(2, Math.floor(p * 3)) : 's' + clamp(Math.floor((x - T.s0 + (T.step - T.hold) / 2) / T.step), 0, 6);
-    const q = (x - T.s0) / T.step, n = clamp(Math.floor(q), 0, 6), f = (q - n) * T.step, aloft = x > T.leave + 0.03 && x < T.s0 - 0.06 ? 1 : q >= 0 && n < 6 && f > T.hold + 0.02 && f < T.step - 0.05 ? 1 : 0, late = x > T.leave + 0.12 && x < T.s0 ? 'ink' : n === 5 && f > T.hold && f < T.step - 0.07 ? 'ink' : null;
-    return { cover, back, p, say, sky: aloft ? '' : say, late, cut: x < T.cover[0] + 0.2 ? 'hero' : x < T.open[1] - 0.2 ? '' : say[0] === 's' && say !== 'statement' ? 'sectors' : say[0] === 'p' ? 'company' : '' };
+    const q = (x - T.s0) / T.step, n = clamp(Math.floor(q), 0, 6), f = (q - n) * T.step, aloft = x > T.leave + 0.03 && x < T.s0 - 0.06 ? 1 : q >= 0 && n < 6 && f > T.hold + 0.02 && f < T.step - 0.05 ? 1 : 0, t = x > T.leave && x < T.s0 ? ramp(T.leave, T.s0, x) : q >= 0 && n < 6 ? ramp(T.hold, T.step, f) : 0, air = Math.min(ramp(0, 0.09, t), 1 - ramp(0.86, 0.96, t)), late = x > T.leave + 0.12 && x < T.s0 ? 'ink' : n === 5 && f > T.hold && f < T.step - 0.07 ? 'ink' : null;
+    return { cover, back, p, say, sky: aloft ? '' : say, air, late, cut: x < T.cover[0] + 0.2 ? 'hero' : x < T.open[1] - 0.2 ? '' : say[0] === 's' && say !== 'statement' ? 'sectors' : say[0] === 'p' ? 'company' : '' };
   },
 };
 
 /* ------------------------------------------------------------------ parts of the page */
-const el = { bar: $('.bar'), stage: $('.stage'), land: $('.land'), pane: $('.stage .pane'), statement: $('.statement'), words: $$('.statement h2 span'), track: $('.track'), shape: $('.shape'), table: $('.table'), india: $('.india'), carry: $('.carry'), end: $('.end') };
+const el = { bar: $('.bar'), stage: $('.stage'), land: $('.land'), pane: $('.stage .pane'), statement: $('.statement'), words: $$('.statement h2 span'), track: $('.track'), shape: $('.shape'), table: $('.table'), india: $('.india'), clients: $('.clients'), carry: $('.carry'), end: $('.end') };
 const says = Object.fromEntries($$('.say').map((n) => [n.dataset.ch, n])), cuts = $$('.stage .cut'), rows = $$('.stage .row'), goes = $$('.stage .index button');
 let world, maq, india, stream, time = 0, last = 0, tone = 'ink', px = 0, py = 0, qx = 0, qy = 0; const set = (n, k, v) => { if (n['_' + k] !== v) { n['_' + k] = v; n.style.setProperty(k, v); } }, on = (n, c, v) => { if (n['_c' + c] !== v) { n['_c' + c] = v; n.classList.toggle(c, v); } };
 
 function measure() {
   vw = document.documentElement.clientWidth; vh = innerHeight; rem = parseFloat(getComputedStyle(document.documentElement).fontSize); el.stage.style.setProperty('--len', T.len); $('#company').style.setProperty('--at', 1.74); $('#sectors').style.setProperty('--at', T.s0 + 0.2);
   const tall = (n) => { const o = n.style.cssText; n.style.height = 'auto'; const h = n.scrollHeight; n.style.cssText = o; return h; }; stage.paneHero = narrow() ? tall($('.cut--hero')) : (squat() ? 8.2 : 11.1) * rem; stage.paneRest = (narrow() ? 17.6 : squat() ? 10.9 : 14.75) * rem; document.documentElement.style.setProperty('--pane0', stage.paneHero + 'px'); el.end.style.setProperty('--end', $('.pane--end').offsetHeight + 'px');
+  { const h = $('.table__say h2').getBoundingClientRect(); seat.head = h.bottom - $('.table__say').getBoundingClientRect().top; }                 // where the headline over the table ends
   world?.resize(); maq?.resize(); if (india) { india.room = narrow() || squat() ? { x: 0.02, y: 0.02, w: 0.96, h: 0.96 } : { x: 0.385, y: 0.015, w: 0.60, h: 0.965 }; india.resize(); } if (stream) { stream.margin = narrow() ? 20 : (squat() ? 1.6 : 3.75) * rem; stream.resize(); }
-  spots = $$('[data-tone]').filter((n) => n.matches('section,footer')).map((n) => ({ n, top: n.offsetTop, h: n.offsetHeight }));
+  spots = $$('[data-tone]').filter((n) => n.matches('section,footer')).map((n) => ({ n, top: n.offsetTop, h: n.offsetHeight, free: (n.querySelector('h2,.end__line')?.getBoundingClientRect().top ?? 1e4) - n.getBoundingClientRect().top - el.bar.offsetHeight - 6 }));      // free: how far the section can scroll before its first line gets under the bar
 }
 let spots = [];
 
@@ -73,6 +74,7 @@ let spots = [];
 function mark(n, it) { if (it && !n['_cis-on'] && narrow()) { const box = n.parentNode; box.scrollTo({ left: n.offsetLeft - (box.clientWidth - n.offsetWidth) / 2, behavior: calm || manual ? 'auto' : 'smooth' }); } on(n, 'is-on', it); }
 function words(x) {
   const w = stage.words(x), H = lerp(stage.paneRest, stage.paneHero, x < 1.5 ? 1 : 0), tall = x < 1.5 ? lerp(stage.paneHero, vh, w.cover) : H; set(el.pane, '--h', tall.toFixed(1) + 'px'); el.pane.style.transform = x >= 1.5 && w.back < 1 ? `translateY(${((1 - w.back) * 101).toFixed(2)}%)` : ''; const fade = x < 1 ? 1 : x < 1.5 ? 1 - ramp(1.0, 1.18, x) : 1; el.pane.style.backgroundColor = fade < 1 ? `rgba(23,57,63,${Math.min(fade, 0.998).toFixed(3)})` : '';
+  set(el.stage, '--air', w.air.toFixed(3));                         // a title is gone before the camera leaves the ground
   for (const k in says) on(says[k], 'is-on', k === w.sky); cuts.forEach((c) => on(c, 'is-on', c.dataset.cut === w.cut)); rows.forEach((r) => on(r, 'is-on', r.dataset.row === w.say)); goes.forEach((g) => mark(g.parentNode, g.dataset.go === w.say));
   const lit = Math.round(line(...T.words, x) * (el.words.length + 1)); el.words.forEach((n, i) => on(n, 'is-lit', i < lit)); const seen = x > 0.6 && x < T.open[1]; el.statement.style.visibility = seen ? 'visible' : ''; if (seen) { const out = ramp(T.open[0] - 0.04, T.open[0] + 0.34, x); el.statement.style.opacity = 1 - out; el.statement.style.transform = `translateY(${((1 - ramp(0.55, 1.0, x)) * 34 - out * 16).toFixed(2)}svh)`; set(el.statement, '--two', ramp(1.45, 1.75, x).toFixed(3)); }
   set(el.track, '--p', w.p.toFixed(4)); if (w.p > 0.02) on(el.track, 'is-moved', true); el.track.setAttribute('aria-valuenow', Math.round(w.p * 100));
@@ -93,7 +95,7 @@ const shape = { i: 0, name: kits.ORDER[0], clock: 0, yaw: 0, tilt: 0, spin: 0, i
 /** The labels that point at what each model shows: they follow it as it turns, and keep out of each other's way. */
 function pins(m, ready) {
   const box = $('.shape__pins'); if (shape.noted !== shape.name) { shape.noted = shape.name; box.replaceChildren(...(m.kit.notes ?? []).map(([t]) => { const n = document.createElement('p'), s = document.createElement('span'); s.textContent = t; n.append(s); return n; })); shape.pins = (m.kit.notes ?? []).map(([, f, side], i) => ({ n: box.children[i], at: f(), w: box.children[i].firstChild.offsetWidth, side })); }
-  const put = [], right = $('.shape__view').clientWidth - 12, slim = narrow(); for (const p of [...shape.pins].map((p) => { const [x, y] = maq.spot(p.at); return { ...p, x, y }; }).sort((a, b) => (b.side ? 1 : 0) - (a.side ? 1 : 0) || b.y - a.y)) {
+  const put = [], right = $('.shape__view').clientWidth - 12, slim = narrow(); const few = slim && vh <= 760 ? 2 : 9; shape.pins.slice(few).forEach((p) => on(p.n, 'is-on', false)); for (const p of shape.pins.slice(0, few).map((p) => { const [x, y] = maq.spot(p.at); return { ...p, x, y }; }).sort((a, b) => (b.side ? 1 : 0) - (a.side ? 1 : 0) || b.y - a.y)) {
     let up = slim ? 26 : 62, half = p.w / 2, lean = clamp(p.x, half + 12, right - half) - p.x; const side = slim ? 0 : p.side; on(p.n, 'is-side', side);
     if (side) { lean = 24 + half; if (p.x + lean + half > right) lean = -lean; up = -16; on(p.n, 'is-left', lean < 0); } else for (const q of put) if (Math.abs(p.x + lean - q.x) < half + q.w / 2 + 12 && Math.abs(p.y - up - q.top) < (slim ? 30 : 40)) up = p.y - q.top + (slim ? 31 : 42);
     put.push({ x: p.x + lean, w: p.w, top: p.y - up }); p.n.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; set(p.n, '--up', up.toFixed(1) + 'px'); set(p.n, '--lean', lean.toFixed(1) + 'px'); on(p.n, 'is-on', ready);
@@ -103,14 +105,20 @@ function models(dt) {
   const r = el.shape.getBoundingClientRect(), q = clamp(-r.top / (r.height - vh)), n = kits.ORDER.length, i = Math.min(n - 1, Math.floor(q * n)); $$('.works li').forEach((l, k) => { on(l, 'is-on', k === i); set(l, '--run', k === i ? clamp(q * n - i).toFixed(3) : 0); l.firstChild.setAttribute('aria-expanded', k === i); }); if (!maq) { flat?.shape.show(kits.ORDER[i]); return; }
   const want = kits.ORDER[i], m = maq.models.get(shape.name); if (!m) return; const end = m.clockEnd + 1.2; if (want !== shape.name) { shape.clock = Math.min(shape.clock, end) - dt * end / 0.62; if (shape.clock <= 0 || calm) { if (maq.models.get(want)) { shape.name = want; shape.clock = calm ? 99 : 0; shape.yaw *= 0.2; } } } else shape.clock += dt * 1.15;
   if (!shape.drag) { shape.yaw += shape.spin * dt; shape.spin *= Math.exp(-dt * 2.4); if (!calm) shape.yaw += dt * 0.045 * Math.min(1, shape.idle); shape.idle += dt; shape.tilt = lerp(shape.tilt, 0, 1 - Math.exp(-dt * 0.8)); }
-  const v = maq.models.get(shape.name).kit.view, slim = narrow(), w = slim ? vw / $('.shape__view').clientHeight : vw / vh; maq.frame({ name: shape.name, clock: Math.max(0, shape.clock), time, cam: { ...v, yaw: v.yaw + shape.yaw + qx * 0.05, pitch: clamp(v.pitch + shape.tilt - qy * 0.02, 0.14, 1.25), dist: v.dist * (slim ? 0.92 * Math.max(1, 1.42 / w) : Math.max(1, 1.62 / w) * (vw < 1200 && !squat() ? 1.24 : 1.13)), shift: slim ? [0, -0.05] : [0.352, -0.005] } }); pins(maq.models.get(shape.name), shape.clock > maq.models.get(shape.name).clockEnd * 0.62 && want === shape.name);
+  const v = maq.models.get(shape.name).kit.view, slim = narrow(), w = slim ? vw / $('.shape__view').clientHeight : vw / vh; maq.frame({ name: shape.name, clock: Math.max(0, shape.clock), time, cam: { ...v, yaw: v.yaw + shape.yaw + qx * 0.05, pitch: clamp(v.pitch + shape.tilt - qy * 0.02, 0.14, 1.25), dist: v.dist * (slim ? 0.95 * Math.max(1, 1.42 / w) : Math.max(1, 1.62 / w) * (vw < 1200 && !squat() ? 1.24 : 1.13)), shift: slim ? [0, 0.05] : [0.352, -0.005] } }); pins(maq.models.get(shape.name), shape.clock > maq.models.get(shape.name).clockEnd * 0.62 && want === shape.name);
+}
+/* the authorities: their plates come up out of the ground, and rise further where the pointer is, like keys under a hand. On touch screens the middle of the screen does it. */
+const keys = $$('.plate').map((n) => ({ n, up: 0, out: 0 })), touch = matchMedia('(hover:none)').matches;
+function plates(dt) {
+  const x = (qx + 1) / 2 * vw, y = (qy + 1) / 2 * vh; for (const k of keys) { const r = k.n.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, d = touch ? Math.abs(cy - vh * 0.46) / (vh * 0.30) : Math.hypot((cx - x) / (vw * 0.30), (cy - y) / (vh * 0.42)), want = calm ? 0 : clamp(1 - d) ** 2 * (3 - 2 * clamp(1 - d));
+    k.up = lerp(k.up, want, 1 - Math.exp(-dt * 7)); k.out = lerp(k.out, r.top < vh * 0.94 - r.left / vw * vh * 0.10 ? 1 : 0, calm ? 1 : 1 - Math.exp(-dt * 5)); set(k.n, '--up', k.up.toFixed(3)); set(k.n, '--out', k.out.toFixed(3)); }
 }
 /* the table */
 const seat = { yaw: 0.22, dist: 150, at: 0, i: -1, turn: 0, drag: null };
 function seats(dt) {
   const r = el.table.getBoundingClientRect(), q = clamp(-r.top / (r.height - vh)), i = q < 0.10 ? -1 : Math.min(3, Math.floor((q - 0.10) / 0.225)), k = Math.max(0, i); $$('[data-seat]').forEach((b, j) => mark(b.parentNode, j === i)); $$('[data-door]').forEach((d, j) => on(d, 'is-on', j === k)); if (!maq) { flat?.table.show(i < 0 ? 'table' : 'seat' + i); set($('.table__say'), '--seat', i < 0 ? 0 : 1); } if (!maq?.models.get('table')) return;
   const e = calm ? 1 : 1 - Math.exp(-dt * 2.6), to = 0.20 + k * Math.PI / 2; seat.yaw = lerp(seat.yaw, i < 0 ? 0.22 : to, e); seat.dist = lerp(seat.dist, i < 0 ? 150 : 92, e); seat.at = lerp(seat.at, i < 0 ? 0 : 1, e); if (!seat.drag) seat.turn = lerp(seat.turn, 0, 1 - Math.exp(-dt * 1.6)); seat.clock = (seat.clock ?? 0) + dt; const a = seat.yaw - 0.20, slim = narrow(), v = $('.table__view'), w = vw / v.clientHeight;
-  maq.frame({ name: 'table', clock: calm ? 99 : seat.clock, time, cam: { yaw: seat.yaw + seat.turn + qx * 0.03, pitch: 0.52, dist: seat.dist * (slim ? Math.max(1, 1.5 / w) * lerp(0.92, 1.12, seat.at) : 1), at: [Math.sin(a) * 12 * seat.at, 0.5, Math.cos(a) * 12 * seat.at], fov: 0.46, shift: slim ? [0, lerp(-0.16, -0.30, seat.at)] : [lerp(0.37, 0.42, seat.at), -0.06] } }); set($('.table__say'), '--seat', seat.at.toFixed(3));
+  maq.frame({ name: 'table', clock: calm ? 99 : seat.clock, time, cam: { bare: slim, yaw: seat.yaw + seat.turn + qx * 0.03, pitch: 0.52, dist: seat.dist * (slim ? Math.max(1, 1.5 / w) * lerp(0.92, 1.12, seat.at) : 1), at: [Math.sin(a) * 12 * seat.at, 0.5, Math.cos(a) * 12 * seat.at], fov: 0.46, shift: slim ? [0, -lerp(0.16, Math.max(0.30, (seat.head + 8 + vw * 0.32) / (v.clientHeight / 2) - 1), seat.at)] : [lerp(0.37, 0.42, seat.at), -0.06] } }); set($('.table__say'), '--seat', seat.at.toFixed(3));
 }
 
 /* ------------------------------------------------------------------ one clock for everything */
@@ -124,9 +132,10 @@ function tick(dt) {
   if (world) { const end = near($('.end__view')); if (inStage) { if (put(el.land, $('.stage__land'))) world.resize(); land(stage.x, dt); } else if (end) { if (put(el.land, $('.end__view'))) world.resize(); evening(); } }
   const a = near(el.shape), b = near(el.table); if (a || b) { if (maq) { if (put(maq.canvas, $(a ? '.shape__view' : '.table__view'))) maq.resize(); } a ? models(dt) : seats(dt); }
   if (india && near(el.india)) { if (near(el.india, -vh * 0.35)) india.enter(time); india.frame(time); if (india.start === null) india.t = time; }
+  if (near(el.clients, 80)) plates(dt);
   if (stream && near(el.carry)) { if (stream.show < 1 && near($('.carry__flow'), -vh * 0.12)) stream.show = calm ? 1 : Math.min(1, stream.show + dt / 1.9); stream.frame(time); }
 }
-let was = 0, up = 0; function bar(y, n) { const st = n === el.stage || !n, d = y - was; was = y; up = d > 0 ? 0 : d < 0 ? up - d : up; const pinned = n === el.shape || n === el.table; const left = st && y > el.stage.offsetHeight - vh + 30; on(el.bar, 'is-away', (!st || left) && $('#menu').hidden && (d > 0 || (el.bar._cis_away ?? el.bar['_cis-away'])) && up < 24); on(el.bar, 'is-solid', !st && !pinned && y > n.offsetTop + 90 && $('#menu').hidden); if (n) set(el.bar, '--bar', { india: '#15393f', clients: '#efdfc3', end: '#0f2a30' }[n.classList[0]] ?? '#e3cfae'); $$('.bar nav a').forEach((l) => on(l, 'is-here', (n === el.stage ? (stage.x > T.leave + 0.3 ? '#sectors' : stage.x > 0.9 ? '#company' : '') : '#' + n?.id) === l.getAttribute('href'))); }
+let was = 0, up = 0; function bar(y, n) { const st = n === el.stage || !n, d = y - was; was = y; up = d > 0 ? 0 : d < 0 ? up - d : up; const pinned = n === el.shape || n === el.table; const left = st && y > el.stage.offsetHeight - vh + 30; on(el.bar, 'is-away', (!st || left) && $('#menu').hidden && (d > 0 || (el.bar._cis_away ?? el.bar['_cis-away'])) && up < 24); on(el.bar, 'is-solid', !st && !pinned && y > n.offsetTop + Math.min(90, spots.find((q) => q.n === n)?.free ?? 90) && $('#menu').hidden); if (n) set(el.bar, '--bar', { india: '#15393f', clients: '#efdfc3', end: '#0f2a30' }[n.classList[0]] ?? '#e3cfae'); $$('.bar nav a').forEach((l) => on(l, 'is-here', (n === el.stage ? (stage.x > T.leave + 0.3 ? '#sectors' : stage.x > 0.9 ? '#company' : '') : '#' + n?.id) === l.getAttribute('href'))); }
 
 /* ------------------------------------------------------------------ what people can do */
 function go(y, quick) { if (calm || quick) return scrollTo(0, y); const a = scrollY, d = y - a, t0 = performance.now(), D = clamp(500 + Math.abs(d) * 0.16, 600, 1900); (function f(t) { const k = clamp((t - t0) / D); scrollTo(0, a + d * (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2)); if (k < 1 && !go.stop) requestAnimationFrame(f); go.stop = false; })(t0); }
@@ -163,16 +172,17 @@ const shut = () => { const m = $('#menu'); if (!m.hidden) { m.hidden = true; $('
 /* ------------------------------------------------------------------ smooth on every computer */
 /** When frames take too long the scenes are drawn with fewer pixels and simpler things far away, and with more again once there is room. */
 const pace = {
-  steps: [1], level: 0, sum: 0, n: 0, good: 0, wait: 0, floor: 0, rose: 0, stuck: 0,
+  steps: [1], level: 0, win: [], good: 0, wait: 0, floor: 0, rose: -1e9, stuck: 0, was: 0, from: 0, held: 0,
   plan(best) { this.steps = [1, 0.84, 0.7, 0.58, 0.48].map((k) => best * k); },
-  put() { const d = this.steps[this.level], low = this.level > 2 ? 2 : 4; for (const s of [world, maq]) if (s) { s.q.dpr = d; s.q.samples = Math.min(s.q.most ?? (s.q.most = s.q.samples), low); s.q.lod = [3, 3.6, 4.6, 6, 8][this.level]; s.resize(); } },
+  put(level, now) { this.level = level; this.wait = now + 600; this.good = this.stuck = 0; this.win = []; const d = this.steps[level], low = level > 2 ? 2 : 4; for (const s of [world, maq]) if (s) { s.q.dpr = d; s.q.samples = Math.min(s.q.most ?? (s.q.most = s.q.samples), low); s.q.lod = [3, 3.6, 4.6, 6, 8][level]; s.resize(); } },
   note(ms, now) {
     if (flat || ms <= 0) return; const last = this.steps.length - 1;
-    if (ms > 260) { this.sum = this.n = 0; this.stuck += ms > 800 ? 2.5 : 1; if (this.stuck > 9 || (this.stuck > 7 && ms > 800)) return stills('too slow'); if (this.stuck > 5 && this.stuck < 7) { if (this.level < last) { this.stuck = 0; this.level = last; this.put(); } } return; }
-    this.stuck = 0; this.sum += ms; if (++this.n < 36) return; const avg = this.sum / this.n; this.sum = this.n = 0; if (now < this.wait) return;
-    if (avg > 90 && this.level === last) return stills('too slow');
-    if (avg > 25 && this.level < this.steps.length - 1) { if (now - this.rose < 9000) this.floor = this.level + 1; this.level++; this.good = 0; this.wait = now + 900; this.put(); }
-    else if (avg < 18.4 && this.level > this.floor && ++this.good > 9) { this.level--; this.good = 0; this.rose = now; this.wait = now + 900; this.put(); }
+    if (ms > 260) { this.win = []; this.stuck += ms > 800 ? 2.5 : 1; if (this.stuck > 9 || (this.stuck > 7 && ms > 800)) stills('too slow'); else if (this.stuck > 5 && this.level < last) this.put(last, now); return; }
+    this.stuck = 0; if (now < this.wait || this.win.push(ms) < 20) return; const mid = this.win.sort((a, b) => a - b)[10], was = this.was; this.win = []; this.was = 0;
+    if (mid > 90 && this.level === last) return stills('too slow');
+    if (was && mid > was * 0.93) { this.held = mid * 1.5; return this.put(this.from, now); }                    // fewer pixels did not help: the screen itself is held back, to save power for instance
+    if (mid > Math.max(25, this.held) && this.level < last) { if (now - this.rose < 9000) this.floor = this.level + 1; this.was = mid; this.from = this.level; this.put(Math.min(last, this.level + (mid > 45 ? 2 : 1)), now); }
+    else if (mid < 18.4 && this.level > this.floor && ++this.good > 16) { this.rose = now; this.put(this.level - 1, now); }
   },
 };
 /** Says why this computer should not draw the scenes, if there is a reason. */
@@ -194,13 +204,13 @@ const nap = (ms) => new Promise((r) => setTimeout(r, ms)), rest = () => new Prom
 async function start() {
   const load = (v) => $('.curtain').style.setProperty('--load', v); load(0.15); wire(); measure(); const only = (Q.get('only') || 'land,models,table').split(','), dpr = sharp(), any = manual || Q.has('dpr') || Q.has('any'); pace.plan(dpr); if (Q.has('flat')) stills('asked for'); else if (!any) { const why = unfit(); if (why) stills(why); }
   if (only.includes('land') && !flat) { load(0.4); try { world = await World.open(el.land, window.BASE ?? Q.get('base') ?? '../real/a/', { dpr, samples: +(Q.get('ms') || 4), shadow: +(Q.get('sh') || 2048), taps: +(Q.get('taps') || 10), any, day: DAYS, keep: manual, half: narrow() || Q.has('half') }); el.land.addEventListener('webglcontextlost', () => stills('lost')); } catch (e) { stills(e.message); } }
-  load(1); measure(); if (!manual) requestAnimationFrame(function f(t) { requestAnimationFrame(f); const n = t / 1000, ms = (n - last) * 1000, dt = clamp(n - last, 0, 0.05); last = n; if (document.hidden) return; tick(dt); if (!Q.has('dpr')) pace.note(ms, t); });
+  load(1); measure(); if (!manual) requestAnimationFrame(function f(t) { requestAnimationFrame(f); const n = t / 1000, ms = (n - last) * 1000, dt = clamp(n - last, 0, 0.05); last = n; if (document.hidden) return; try { tick(dt); } catch (e) { if (flat) throw e; console.error(e); stills(e.message); } if (!Q.has('dpr')) pace.note(ms, t); });
   await rest(); document.body.classList.remove('is-loading');
   if (!flat && (only.includes('models') || only.includes('table'))) { await rest(); const c = document.createElement('canvas'); c.addEventListener('webglcontextlost', () => stills('lost')); try { maq = new Maquette(c, { dpr, samples: +(Q.get('ms') || 4), shadow: +(Q.get('sh') || 2048), taps: +(Q.get('taps') || 16), any, keep: manual }); } catch (e) { stills(e.message); window.ready = true; return; } if (manual) maq.fast = true; $('.shape__view').appendChild(c); maq.resize(); const jobs = [...(only.includes('models') ? kits.ORDER.map((n) => () => maq.add(n, kits[n]())) : []), ...(only.includes('table') ? [() => { maq.papers(papers()); maq.add('table', table()); }] : [])];
     /* the models are put together one at a time between frames, the ones a visitor is about to see first */
-    const soon = () => manual || near(el.shape, vh * 2) || near(el.table, vh * 2); for (let t = 0; t < 26 && !soon(); t++) await nap(100); while (jobs.length && maq) { await rest(); if (!soon()) await nap(350); if (!maq) break; (near(el.table, vh) && only.includes('table') && !maq.models.has('table') ? jobs.pop() : jobs.shift())(); } }
+    const soon = () => manual || near(el.shape, vh * 2) || near(el.table, vh * 2); for (let t = 0; t < 26 && !soon(); t++) await nap(100); while (jobs.length && maq) { await rest(); if (!soon()) await nap(350); if (!maq) break; (near(el.table, vh) && only.includes('table') && !maq.models.has('table') ? jobs.pop() : jobs.shift())(); if (Q.has('fall') && maq.models.size > 1) throw new Error('a made-up failure'); } }
   window.ready = true;
 }
 /* for stills and films: put the page at a place and a moment, and draw once */
 window.page = { T, LOOK, stage, shape, seat, get world() { return world; }, get maq() { return maq; }, get india() { return india; }, get stream() { return stream; }, tick, go, place, pace, still(y, t = 6, n = 1) { scrollTo(0, y); time = t; for (let i = 0; i < n; i++) tick(1 / 30); } };
-start().catch((e) => { console.error(e); window.fail = String(e && e.stack || e); document.body.classList.remove('is-loading'); });
+start().catch((e) => { console.error(e); window.fail = String(e && e.stack || e); document.body.classList.remove('is-loading'); stills('failed'); });

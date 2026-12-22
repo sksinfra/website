@@ -14,8 +14,6 @@ export function table() {
     k.box(0, TOP - 17.4, 0, 420, 1, 420, 0, '#1c4a52', M.floor, 0, 0.01); k.box(0, TOP - 1.7, 0, HALF * 2, 1.7, HALF * 2, 0, '#8b5a36', M.table, 0, 0.01); k.box(0, TOP - 2.9, 0, HALF * 2 - 5, 1.2, HALF * 2 - 5, 0, '#3b2618', M.wood, 0, 0.01);
     for (const a of [-1, 1]) for (const b of [-1, 1]) k.bar([a * 27, TOP - 2.8, b * 27], [a * 29, TOP - 16.4, b * 29], 2.2, '#3b2618', M.wood, 0, 0.01, 0, 'cyl');
     k.put('disc', [0, k.base - 0.5, 0], [29.2, 0.9, 29.2], null, '#1b4047', 0, 0, 0.4, 0, TOP); k.put('disc', [0, k.base - 0.03, 0], [28.2, 0.12, 28.2], null, '#dd8420', M.metal, 0.1, 0.4, 0, TOP);
-    // the lamp
-    k.put('rod', [0, 52, 0], [0.24, 42, 0.24], null, '#0d2429', M.metal, 0, 0.01, 0, -99); k.put('cone', [0, 33.4, 0], [17, 8.6, 17], null, '#17393f', M.metal, 0, 0.01, 0, -99); k.put('cyl', [0, 29.0, 0], [16.6, 0.22, 16.6], null, '#ffc27a', M.lamp, 0, 0.01, 0, -99);
     // the bridge
     for (const [i, x] of [-7.4, 0, 7.4].entries()) {
       const t = 0.9 + i * 0.12, g = Math.min(k.top(x, 0), 4), top = y0 + 6.4; for (const e of [-1, 1]) { k.bar([x, g, e * 0.75], [x, y0 - 0.4, e * 0.75], 0.42, '#f6eddb', 0, t, 0.4, 0, 'box'); k.bar([x, y0 - 0.4, e * 1.12], [x, y0 + 3.6, e * 0.32], 0.26, '#fbf5e8', 0, t + 0.2, 0.4, 0, 'box'); } k.bar([x, y0 + 3.3, 0], [x, top, 0], 0.34, '#fbf5e8', 0, t + 0.35, 0.4, 0, 'box');
@@ -60,6 +58,8 @@ export function table() {
       o.sheet(-5.4, 0, 22.4, 18.5, 12.6, 0.07, 6, 0.05); [[0, 0], [1.15, 0.05], [0.55, 0]].forEach(([d], i) => { const h = i === 2 ? 1.75 : 0.72, v = 14.6 + d; o.bar([-14, h, v + 0.7], [4.4, h, v - 0.4], 1.35, ['#fbf3e0', '#f0e2c5', '#fbf3e0'][i], M.paper, 0.25 + i * 0.08); o.bar([-6.2, h, v + 0.26], [-5.0, h, v + 0.18], 1.46, '#e8a13a', 0, 0.27 + i * 0.08); });
       o.box(-6.4, 0.1, 28.2, 13.2, 1.25, 1.3, -0.05, '#e8a13a', M.metal, 0.35); o.box(-6.4, 0.45, 28.22, 2.2, 0.62, 1.36, -0.05, '#bfe0c9', M.glass, 0.36); o.solid('cyl', 20.4, 0.8, 23.4, [3.4, 1.5, 3.4], null, '#17393f', M.metal, 0.3); o.solid('cyl', 20.4, 1.58, 23.4, [2.2, 0.1, 2.2], null, '#e8a13a', M.metal, 0.32); o.box(17.6, 0.1, 24.6, 4.2, 0.10, 0.7, 0.2, '#f3e6cb', 0, 0.34); pen(o, 4.6, 26.4, 0.9, '#a5623a'); cup(o, -22, 21);
     });
+    // the lamp comes last of its kinds, so that a narrow screen, where it would hang behind the headline, can leave it out
+    k.put('rod', [0, 52, 0], [0.24, 42, 0.24], null, '#0d2429', M.metal, 0, 0.01, 0, -99); k.put('cone', [0, 33.4, 0], [17, 8.6, 17], null, '#17393f', M.metal, 0, 0.01, 0, -99); k.put('cyl', [0, 29.0, 0], [16.6, 0.22, 16.6], null, '#ffc27a', M.lamp, 0, 0.01, 0, -99); k.loose = { rod: 1, cone: 1, cyl: 1 };
   };
   k.view = { yaw: 0.22, pitch: 0.50, dist: 150, at: [0, 0, 0], fov: 0.46, focus: 128, deep: 40 };
   return k;

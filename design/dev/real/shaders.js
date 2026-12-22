@@ -390,7 +390,8 @@ void main() {
       if (top) {
         float wheel = exp(-pow((abs(au - 5.2) - .82) / .34, 2.)) + exp(-pow((abs(au - 9.3) - .82) / .34, 2.)) + exp(-pow((abs(au - 13.4) - .82) / .34, 2.)), oil = exp(-pow((au - 5.2) / .4, 2.)) + exp(-pow((au - 9.3) / .4, 2.)) + exp(-pow((au - 13.4) / .4, 2.));
         alb *= 1. + .13 * wheel - .14 * oil * (.5 + n3.r); alb *= .94 + .12 * smoothstep(14.9, 15.6, au) * n3.a + .06 * n3.r;
-        float mark = line(au, 3.15, .10) + line(au, 15.5, .10) + (line(au, 7.3, .085) + line(au, 11.4, .085)) * dash(v, 9., .34);
+        float off = abs(v - 1700.), way = max(1. - step(59., off), step(268., off) * step(off, 380.));                    // broken where a lane runs beside it, at the interchange
+        float mark = line(au, 3.15, .10) + line(au, 15.5, .10) * mix(1., dash(v, 6., .5), way) + (line(au, 7.3, .085) + line(au, 11.4, .085)) * dash(v, 9., .34);
         alb = mix(alb, vec3(.60, .60, .57) * (.86 + .2 * n3.a), clamp(mark, 0., 1.) * .9);
       }
       em += vec3(1., .56, .14) * (1. - smoothstep(0., .5, near)) * .9;
@@ -399,11 +400,12 @@ void main() {
     if (st == 12) gloss = .7;
   } else if (st == 2 || st == 7 || st == 3 || st == 4) {
     alb = tar * (st == 7 ? 1.5 : st == 4 ? 1.7 : 1.15); gloss = .8;
-    if (top && st == 2) alb = mix(alb, vec3(.58), clamp(line(u, 0., .10) * dash(v, 8., .4) + line(au, 7.9, .09), 0., 1.) * .85);
+    if (top && st == 2) alb = mix(alb, vec3(.58), clamp(line(u, 0., .10) * dash(v, 8., .4) + line(au, 7.9, .09) * mix(1., dash(v, 6., .5), mix(1. - step(50., v), max(1. - step(66., abs(v - 270.)), step(258., abs(v - 270.))), step(-1., vU.w))), 0., 1.) * .85);
     if (top && st == 7) alb = mix(alb, vec3(.5), clamp(line(u, 0., .08) * dash(v, 8., .4), 0., 1.) * .6);
     if (top && st == 3) alb = mix(alb, vec3(.58), line(au, 3.85, .10) * .85);
     if (!top) { alb = vec3(.40, .385, .355) * clamp(conc, .5, 1.5); gloss = 0.; }
   } else if (st == 5) alb = mix(mat(8, p / 2.4), mat(8, p.yx / 7.), .4) * vec3(2.3, 2.15, 1.95) * mix(.8, 1.1, n2.r);
+  else if (st == 17) { alb = mix(tar * 1.2, vec3(.56), dash(v - au * 1.3 + 40., 4.6, .34) * .82); gloss = .8; }          // the painted nose between two roads that part
   else if (st == 6) { alb = vec3(.20, .17, .15); gloss = 1.; }
   else if (st == 9) {                                        // the bank: raw earth ahead of the works, grass behind them
     vec3 raw = mix(mat(3, p / 21.), mat(3, p.yx / 57.), .5) * vec3(1.08, 1.20, 1.42), turf = mix(mat(1, p / 8.) * vec3(.27, .41, .32), mat(2, p / 7.) * .5, .35 + .4 * n2.g) * uVeg;
