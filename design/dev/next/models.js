@@ -29,13 +29,13 @@ const arc = (x, z, r, a0, a1, y0, y1, n = 14) => Array.from({ length: n + 1 }, (
 export function amritsar() {
   const k = new Kit({ r: 60, seed: 11, step: 0.95 }), g0 = (x, z) => 2.0 + 3.4 * smooth(0.40, 0.72, noise(x / 52 + 3, z / 52 + 9)) + 1.1 * noise(x / 21 + 1, z / 21);
   k.ground = { h: g0 }; k.clock = 4.6; k.stack = 0.12;
-  const canal = line([[68, 10], [53, 25], [38, 37], [20, 46], [2, 51], [-16, 54], [-34, 62]]).drape(g0, 24, -0.35); beside(k, canal, g0); const g = k.ground.h;
+  const canal = line([[68, 10], [53, 25], [38, 37], [20, 46], [2, 51], [-16, 54], [-34, 62]]).drape(g0, 24, 0); channel(k, canal, g0, { level: 1.15, bank: 2.0, w: 2.5 }); const g = (x, z) => Math.max(k.ground.h(x, z), 2.0);
   const by = line([[-66, -16], [-46, 2], [-26, 17], [0, 27], [25, 25], [43, 8], [52, -16], [60, -40]]).drape(g, 16, 0.6), old = line([[-66, -20], [-38, -20], [-10, -17], [16, -15], [38, -20], [64, -30]]).drape(g, 10, 0.25), radial = line([[13, -14], [9, 2], [4, 26], [-2, 44], [-4, 64]]).drape(g, 8, 0.25), rail = line([[-54, 40], [-36, 24], [-22, 6], [-17, -20], [-20, -64]]).drape(g, 14, 0.3);
   // the bypass climbs over the railway and over the radial road
   const cross = [by.near(...near(by, rail)), by.near(...near(by, radial))]; by.each((i, s) => { for (const [c, up, w] of [[cross[0], 2.5, 15], [cross[1], 2.7, 17]]) by.y[i] += up * (1 - smooth(w * 0.32, w, Math.abs(s - c.s))); });
-  k.cuts.push({ ln: canal, w: 5.4, deep: 0.8, from: 0, to: 1, bank: 2.0 }, { ln: rail, w: 3.0, deep: 0.3, from: 0, to: 1 });
+  k.cuts.push({ ln: rail, w: 3.0, deep: 0.3, from: 0, to: 1 });
   k.span = 2.0; k.road(by, { w: 5.2, t0: 1.0, t1: 2.8 }); k.road(old, { w: 3.0, old: true, t0: 0.7, t1: 1.7 }); k.road(radial, { w: 3.4, t0: 0.9, t1: 2.2, median: false });
-  k.strip(rail, 2.6, R.rail, { t0: 0.8, t1: 1.8, thick: 0.4 }); k.strip(canal, 5.4, R.water, { t0: 0.8, t1: 1.8, thick: 0.7 });
+  k.strip(rail, 2.6, R.rail, { t0: 0.8, t1: 1.8, thick: 0.4 });
   const X = cross[1], c = by.at(X.s), yl = radial.near(c.x, c.z).y, dir = by.at(X.s);
   const ramps = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => { const P = (u, v, y) => [c.x + dir.tx * u + dir.rx * v, c.z + dir.tz * u + dir.rz * v, y]; const e = by.at(X.s + a * 19, b * 3.6), rn = radial.near(c.x + dir.rx * b * 13, c.z + dir.rz * b * 13), q = radial.at(rn.s); return line([[e.x, e.z, e.y - 0.02], [...P(a * 11, b * 5.4, 0).slice(0, 2), lerp(e.y, yl, 0.45)], [...P(a * 4.6, b * 9.2, 0).slice(0, 2), yl + 0.25], [q.x, q.z, q.y + 0.04]]); });
   ramps.forEach((r, i) => k.road(r, { w: 1.9, median: false, t0: 1.9 + i * 0.08, t1: 2.5 + i * 0.08 }));
@@ -52,14 +52,14 @@ export function amritsar() {
     k.movers.push({ ln: rail, d: 40, off: -0.65, v: 7, kind: 'train', cars: 7, after: 2.8, from: 0, to: 1 });
   };
   k.view = { yaw: 0.36, pitch: 0.56, dist: 268, at: [0, -1, 1], fov: 0.42 };
-  k.notes = [['Four-lane bypass', () => { const c = by.at(by.L * 0.635); return [c.x, c.y + 0.4, c.z]; }], ['Amritsar–Khemkaran road, NH-354', () => { const c = radial.at(radial.L * 0.80); return [c.x, c.y + 0.4, c.z]; }], ['Amritsar', () => [T[0] - 2, k.top(T[0], T[1]) + 7, T[1] - 4]]];
+  k.notes = [['Four-lane bypass', () => { const c = by.at(by.L * 0.635); return [c.x, c.y + 0.4, c.z]; }], ['Amritsar–Khemkaran road, NH-354', () => { const c = radial.at(radial.L * 0.80); return [c.x, c.y + 0.4, c.z]; }, 1], ['Amritsar', () => [T[0] - 2, k.top(T[0], T[1]) + 7, T[1] - 4]]];
   return k;
 }
 const near = (a, b) => { let m = 1e9, p = [0, 0]; for (let i = 0; i <= a.m; i++) { const q = b.near(a.x[i], a.z[i]); if (q.d < m) { m = q.d; p = [a.x[i], a.z[i]]; } } return p; };
 function tank(k, x, z, h = 4, at = 2.2) { const y = k.top(x, z); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; k.bar([x + Math.cos(a) * 0.9, y, z + Math.sin(a) * 0.9], [x + Math.cos(a) * 0.62, y + h, z + Math.sin(a) * 0.62], 0.16, '#f4ead6', 0, at, 0.4); } k.put('cup', [x, y + h + 0.05, z], [3.0, 0.5, 3.0], [1, 0, 0, 0], '#f4ead6', 0, at + 0.2, 0.4, 3); k.put('cyl', [x, y + h + 1.15, z], [3.0, 1.8, 3.0], null, '#f7eedd', 0, at + 0.25, 0.4, 3); k.put('cone', [x, y + h + 2.4, z], [3.2, 0.8, 3.2], null, '#24505a', 0, at + 0.3, 0.4, 3); }
 
-/** Levels the ground on both sides of a canal, so that the water lies in it. */
-function beside(k, ln, g, a = 6, b = 17) { k.ground.h = (x, z) => { const q = ln.near(x, z); return lerp(q.y + 1.0, g(x, z), smooth(a, b, q.d)); }; }
+/** A canal: a channel cut through the ground from rim to rim and filled to one level, with an even bank on both sides. */
+function channel(k, ln, g, { level, bank, w, a = 6, b = 17 }) { k.water = level; k.ground.h = (x, z) => { const d = ln.near(x, z).d; return lerp(lerp(level - 1.6, bank + 0.42, Math.min(1, Math.max(0, (d - w + 1.0) / 2.8))), g(x, z), smooth(a, b, d)); }; }
 
 /* ---- 2. a ring road: the second half closes the circle ---- */
 export function raebareli() {
@@ -131,9 +131,9 @@ function digger(k, x, y, z, yaw, at) { const c = Math.cos(yaw), s = Math.sin(yaw
 export function rdss() {
   const k = new Kit({ r: 60, seed: 53, step: 0.95 }), g = (x, z) => 1.6 + 3.0 * smooth(0.42, 0.74, noise(x / 48 + 8, z / 48 + 1)) + 0.9 * noise(x / 20 + 6, z / 20);
   k.ground = { h: g }; k.clock = 4.8; k.stack = 0.12; k.night = 0.45;
-  const road = line([[-66, 30], [-36, 27], [-8, 30], [16, 22], [40, 26], [66, 20]]).drape(g, 10, 0.25), lane = line([[16, 22], [22, 4], [18, -16], [26, -40], [24, -66]]).drape(g, 8, 0.25), canal = line([[-66, -8], [-44, -14], [-24, -34], [-14, -66]]).drape(g, 18, -0.35);
-  beside(k, canal, g, 5, 14); k.cuts.push({ ln: canal, w: 4.4, deep: 0.8, from: 0, to: 1, bank: 2.0 }, { ln: line([[-34, 8], [-14, 8]]).drape(() => g(-24, 8), 4, 0), w: 25, deep: 0, from: 0, to: 1, bank: 3 });
-  k.road(road, { w: 3.0, old: true, t0: 0.6, t1: 1.6 }); k.road(lane, { w: 2.4, old: true, t0: 0.8, t1: 1.7 }); k.strip(canal, 4.4, R.water, { t0: 0.8, t1: 1.8, thick: 0.7 });
+  const road = line([[-66, 30], [-36, 27], [-8, 30], [16, 22], [40, 26], [66, 20]]).drape(g, 10, 0.25), lane = line([[16, 22], [22, 4], [18, -16], [26, -40], [24, -66]]).drape(g, 8, 0.25), canal = line([[-66, -8], [-44, -14], [-24, -34], [-14, -66]]).drape(g, 18, 0);
+  channel(k, canal, g, { level: 0.42, bank: 1.3, w: 2.0, a: 5, b: 14 }); k.cuts.push({ ln: line([[-34, 8], [-14, 8]]).drape(() => g(-24, 8), 4, 0), w: 25, deep: 0, from: 0, to: 1, bank: 3 });
+  k.road(road, { w: 3.0, old: true, t0: 0.6, t1: 1.6 }); k.road(lane, { w: 2.4, old: true, t0: 0.8, t1: 1.7 });
   const roads = [[road, 2.0], [lane, 1.7], [canal, 3]], V = [[34, -8, 11], [6, -34, 10], [-6, 46, 9], [40, 42, 8]];
   k.after = () => {
     plinth(k); const q = k.R, y0 = k.top(-24, 8), S = [-24, 8];

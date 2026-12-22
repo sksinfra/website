@@ -15,15 +15,16 @@ import { DAY, light, moment, paint } from './tour.js';
 
 const NEAR = 3, FAR = 15000;
 
-export async function gather(base, day = DAY, more = []) {
+export async function gather(base, day = DAY, more = [], half = false) {
   const json = (f) => fetch(base + f).then((r) => r.json()), names = [...new Set([...day.map((d) => d.sky), ...more])];
-  const [trees, ground, sky, tc, tn, gc, gn, ...skies] = await Promise.all([json('trees.json'), json('ground.json'), json('sky.json'), ...['trees_col', 'trees_nor', 'ground_col', 'ground_nor', ...names.map((n) => 'sky_' + n)].map((n) => load(`${base}${n}.webp`))]);
+  const [trees, ground, sky] = await Promise.all(['trees', 'ground', 'sky'].map((n) => json(n + '.json'))), one = (n) => load(`${base}${n}.webp`, half), set = (n, j, k) => (j.split ? Promise.all(Array.from({ length: k }, (_, i) => one(`${n}_${i}`))) : one(n));
+  const [tc, tn, gc, gn, ...skies] = await Promise.all([set('trees_col', trees, trees.layers), set('trees_nor', trees, trees.layers), set('ground_col', ground, ground.layers.length), set('ground_nor', ground, ground.layers.length), ...names.map((n) => one('sky_' + n))]);
   return { trees, ground, sky, tc, tn, gc, gn, skies: Object.fromEntries(names.map((n, i) => [n, skies[i]])) };
 }
 
 export class World {
   static async open(canvas, base, opts = {}) {
-    const w = new World(canvas, opts), t0 = performance.now(), a = await gather(base, opts.day, opts.more);
+    const w = new World(canvas, opts), t0 = performance.now(), a = await gather(base, opts.day, opts.more, opts.half);
     w.times = { load: performance.now() - t0 };
     await w.furnish(a);
     return w;
@@ -43,7 +44,7 @@ export class World {
   async furnish(a) {
     const gl = this.gl, t0 = performance.now(), R = gl.REPEAT;
     this.treeC = await layers(gl, a.tc, a.trees.w, a.trees.h, a.trees.layers, { srgb: true }); this.treeN = await layers(gl, a.tn, a.trees.w, a.trees.h, a.trees.layers);
-    this.groundC = await layers(gl, a.gc, a.ground.px, a.ground.px, a.ground.layers.length, { srgb: true, repeat: true }); this.groundN = await layers(gl, a.gn, a.ground.px, a.ground.px, a.ground.layers.length, { repeat: true });
+    this.groundC = await layers(gl, a.gc, a.ground.px, a.ground.px, a.ground.layers.length, { srgb: true, repeat: true }); this.groundN = await layers(gl, a.gn, a.ground.npx ?? a.ground.px, a.ground.npx ?? a.ground.px, a.ground.layers.length, { repeat: true });
     this.skies = {};
     for (const n in a.skies) this.skies[n] = { tex: picture(gl, a.skies[n], { wrapS: R }), ...a.sky[n] };
     this.kinds = a.trees.kinds;

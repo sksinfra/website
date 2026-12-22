@@ -101,7 +101,7 @@ P = f'''<!doctype html>
     <div class="shape__view" data-slot="models"></div>
     <div class="shape__pins" aria-hidden="true"></div>
     <div class="shape__text">
-      <h2 id="projects-title">Taking shape right now.</h2>
+      <h2 id="projects-title">Taking shape<br> right now.</h2>
       <p class="shape__lead">A cross-section of the work our teams are executing for national and state authorities.</p>
       <ul class="works">{''.join(f"""<li data-work="{k}"{' class="is-on"' if i == 0 else ''}><button aria-expanded="{'true' if i == 0 else 'false'}"><span>{e(n)}</span></button><div class="works__more"><div><p>{e(t)}</p><dl>{''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in m)}</dl></div></div></li>""" for i, (k, n, t, m) in enumerate(PROJECTS))}</ul>
     </div>

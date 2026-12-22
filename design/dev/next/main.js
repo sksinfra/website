@@ -6,17 +6,18 @@ import * as kits from './models.js';
 import { table, papers } from './table.js';
 import { India, plate } from './map.js';
 import { Stream } from './stream.js';
+import { Flat } from './flat.js';
 
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)], Q = new URLSearchParams(location.search), manual = Q.has('manual');
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, soft = (x) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); }, ramp = (a, b, x) => soft((x - a) / (b - a)), line = (a, b, x) => clamp((x - a) / (b - a));
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, narrow = () => innerWidth <= 800; let rem = 16, vw = innerWidth, vh = innerHeight;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, squat = () => innerHeight <= 520 && innerWidth > innerHeight * 1.2, narrow = () => innerWidth <= 900 && !squat(); let rem = 16, vw = innerWidth, vh = innerHeight;
 
 /* ------------------------------------------------------------------ the land: where the camera stands along the scroll, in screens */
 const T = { cover: [0.16, 0.98], words: [0.78, 1.72], lines: [1.12, 2.0], open: [2.02, 2.6], b0: 2.66, b1: 4.95, leave: 5.2, s0: 5.85, step: 0.8, hold: 0.46 }; T.len = T.s0 + T.step * 6 + T.hold;
 const DAYS = [DAY[0], ...DAY.slice(9, 14), ...DAY.slice(1, 7), { ...DAY[7], az: 56 }, { ...DAY[8], az: 38 }];      // sunrise, the five lights of the bridge, seven sectors, evening
 const full = (o) => ({ ...moment(o.clock), dy: 0, back: 0, clear: 0, sway: 7, ...o });
 const V = { clock: 0, dx: 0, dy: -0.27, s: 760, r: -640, u: 10, ls: 800, lr: 0, lu: 8, fov: 37, mt: -60, md: 0.002, sa: 300, sh: 760, fo: 560, sway: 16 }, V2 = { ...V, s: 930, r: -560, u: 26, ls: 770, lu: 10, fov: 40, back: 260 };
-const HERO = [full({ clock: 0, dx: 0.24, dy: -0.571, s: 120, r: 128, u: 84, ls: 640, lr: -40, lu: 8, fov: 25.9, h: 0 }), full({ clock: 0, dx: 0.22, dy: -0.571, s: 178, r: 116, u: 72, ls: 660, lr: -36, lu: 12, fov: 25.4, h: 0 })];
+const HERO = [full({ clock: 0, dx: 0.24, dy: -0.61, s: 120, r: 128, u: 84, ls: 640, lr: -40, lu: 8, fov: 25.9, h: 0 }), full({ clock: 0, dx: 0.22, dy: -0.61, s: 178, r: 116, u: 72, ls: 660, lr: -36, lu: 12, fov: 25.4, h: 0 })];
 const BRIDGE = [full({ ...V, h: 1 }), full({ ...V2, h: 5 })], WORD = full({ ...V, h: 1, dy: -0.47 });
 const SECTOR = [
   { clock: 1, s: 1405, r: -118, u: 62, ls: 2000, lr: 20, lu: 26, fov: 34, h: 6 }, { clock: 2, s: 2010, r: -84, u: 44, ls: 2420, lr: 70, lu: 20, fov: 34, h: 7 },
@@ -62,8 +63,8 @@ let world, maq, india, stream, time = 0, last = 0, tone = 'ink', px = 0, py = 0,
 
 function measure() {
   vw = document.documentElement.clientWidth; vh = innerHeight; rem = parseFloat(getComputedStyle(document.documentElement).fontSize); el.stage.style.setProperty('--len', T.len); $('#company').style.setProperty('--at', 1.74); $('#sectors').style.setProperty('--at', T.s0 + 0.2);
-  const tall = (n) => { const o = n.style.cssText; n.style.height = 'auto'; const h = n.scrollHeight; n.style.cssText = o; return h; }; stage.paneHero = narrow() ? tall($('.cut--hero')) : 11.1 * rem; stage.paneRest = narrow() ? 17.6 * rem : 14.75 * rem; document.documentElement.style.setProperty('--pane0', stage.paneHero + 'px'); el.end.style.setProperty('--end', $('.pane--end').offsetHeight + 'px');
-  world?.resize(); maq?.resize(); if (india) { india.room = narrow() ? { x: 0.02, y: 0.02, w: 0.96, h: 0.96 } : { x: 0.385, y: 0.015, w: 0.60, h: 0.965 }; india.resize(); } if (stream) { stream.margin = narrow() ? 20 : 3.75 * rem; stream.resize(); }
+  const tall = (n) => { const o = n.style.cssText; n.style.height = 'auto'; const h = n.scrollHeight; n.style.cssText = o; return h; }; stage.paneHero = narrow() ? tall($('.cut--hero')) : (squat() ? 8.2 : 11.1) * rem; stage.paneRest = (narrow() ? 17.6 : squat() ? 10.9 : 14.75) * rem; document.documentElement.style.setProperty('--pane0', stage.paneHero + 'px'); el.end.style.setProperty('--end', $('.pane--end').offsetHeight + 'px');
+  world?.resize(); maq?.resize(); if (india) { india.room = narrow() || squat() ? { x: 0.02, y: 0.02, w: 0.96, h: 0.96 } : { x: 0.385, y: 0.015, w: 0.60, h: 0.965 }; india.resize(); } if (stream) { stream.margin = narrow() ? 20 : (squat() ? 1.6 : 3.75) * rem; stream.resize(); }
   spots = $$('[data-tone]').filter((n) => n.matches('section,footer')).map((n) => ({ n, top: n.offsetTop, h: n.offsetHeight }));
 }
 let spots = [];
@@ -91,19 +92,23 @@ function evening() { const v = $('.end__view'), h = v.clientHeight, a = vw / h; 
 const shape = { i: 0, name: kits.ORDER[0], clock: 0, yaw: 0, tilt: 0, spin: 0, idle: 0, drag: null, noted: null, pins: [] };
 /** The labels that point at what each model shows: they follow it as it turns, and keep out of each other's way. */
 function pins(m, ready) {
-  const box = $('.shape__pins'); if (shape.noted !== shape.name) { shape.noted = shape.name; box.replaceChildren(...(m.kit.notes ?? []).map(([t]) => { const n = document.createElement('p'), s = document.createElement('span'); s.textContent = t; n.append(s); return n; })); shape.pins = (m.kit.notes ?? []).map(([, f], i) => ({ n: box.children[i], at: f(), w: box.children[i].firstChild.offsetWidth })); }
-  const put = []; for (const p of [...shape.pins].map((p) => { const [x, y] = maq.spot(p.at); return { ...p, x, y }; }).sort((a, b) => b.y - a.y)) { let up = narrow() ? 26 : 62; for (const q of put) if (Math.abs(p.x - q.x) < (p.w + q.w) / 2 + 12 && Math.abs(p.y - up - q.top) < (narrow() ? 30 : 40)) up = p.y - q.top + (narrow() ? 31 : 42); const top = p.y - up, half = p.w / 2, right = $('.shape__view').clientWidth - 12, lean = clamp(p.x, half + 12, right - half) - p.x; put.push({ x: p.x, w: p.w, top }); p.n.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; set(p.n, '--up', up.toFixed(1) + 'px'); set(p.n, '--lean', lean.toFixed(1) + 'px'); on(p.n, 'is-on', ready); }
+  const box = $('.shape__pins'); if (shape.noted !== shape.name) { shape.noted = shape.name; box.replaceChildren(...(m.kit.notes ?? []).map(([t]) => { const n = document.createElement('p'), s = document.createElement('span'); s.textContent = t; n.append(s); return n; })); shape.pins = (m.kit.notes ?? []).map(([, f, side], i) => ({ n: box.children[i], at: f(), w: box.children[i].firstChild.offsetWidth, side })); }
+  const put = [], right = $('.shape__view').clientWidth - 12, slim = narrow(); for (const p of [...shape.pins].map((p) => { const [x, y] = maq.spot(p.at); return { ...p, x, y }; }).sort((a, b) => (b.side ? 1 : 0) - (a.side ? 1 : 0) || b.y - a.y)) {
+    let up = slim ? 26 : 62, half = p.w / 2, lean = clamp(p.x, half + 12, right - half) - p.x; const side = slim ? 0 : p.side; on(p.n, 'is-side', side);
+    if (side) { lean = 24 + half; if (p.x + lean + half > right) lean = -lean; up = -16; on(p.n, 'is-left', lean < 0); } else for (const q of put) if (Math.abs(p.x + lean - q.x) < half + q.w / 2 + 12 && Math.abs(p.y - up - q.top) < (slim ? 30 : 40)) up = p.y - q.top + (slim ? 31 : 42);
+    put.push({ x: p.x + lean, w: p.w, top: p.y - up }); p.n.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; set(p.n, '--up', up.toFixed(1) + 'px'); set(p.n, '--lean', lean.toFixed(1) + 'px'); on(p.n, 'is-on', ready);
+  }
 }
 function models(dt) {
-  const r = el.shape.getBoundingClientRect(), q = clamp(-r.top / (r.height - vh)), n = kits.ORDER.length, i = Math.min(n - 1, Math.floor(q * n)); $$('.works li').forEach((l, k) => { on(l, 'is-on', k === i); set(l, '--run', k === i ? clamp(q * n - i).toFixed(3) : 0); l.firstChild.setAttribute('aria-expanded', k === i); }); if (!maq) return;
+  const r = el.shape.getBoundingClientRect(), q = clamp(-r.top / (r.height - vh)), n = kits.ORDER.length, i = Math.min(n - 1, Math.floor(q * n)); $$('.works li').forEach((l, k) => { on(l, 'is-on', k === i); set(l, '--run', k === i ? clamp(q * n - i).toFixed(3) : 0); l.firstChild.setAttribute('aria-expanded', k === i); }); if (!maq) { flat?.shape.show(kits.ORDER[i]); return; }
   const want = kits.ORDER[i], m = maq.models.get(shape.name); if (!m) return; const end = m.clockEnd + 1.2; if (want !== shape.name) { shape.clock = Math.min(shape.clock, end) - dt * end / 0.62; if (shape.clock <= 0 || calm) { if (maq.models.get(want)) { shape.name = want; shape.clock = calm ? 99 : 0; shape.yaw *= 0.2; } } } else shape.clock += dt * 1.15;
   if (!shape.drag) { shape.yaw += shape.spin * dt; shape.spin *= Math.exp(-dt * 2.4); if (!calm) shape.yaw += dt * 0.045 * Math.min(1, shape.idle); shape.idle += dt; shape.tilt = lerp(shape.tilt, 0, 1 - Math.exp(-dt * 0.8)); }
-  const v = maq.models.get(shape.name).kit.view, slim = narrow(), w = slim ? vw / $('.shape__view').clientHeight : vw / vh; maq.frame({ name: shape.name, clock: Math.max(0, shape.clock), time, cam: { ...v, yaw: v.yaw + shape.yaw + qx * 0.05, pitch: clamp(v.pitch + shape.tilt - qy * 0.02, 0.14, 1.25), dist: v.dist * (slim ? 0.92 * Math.max(1, 1.42 / w) : Math.max(1, 1.62 / w) * 1.13), shift: slim ? [0, -0.05] : [0.352, -0.005] } }); pins(maq.models.get(shape.name), shape.clock > maq.models.get(shape.name).clockEnd * 0.62 && want === shape.name);
+  const v = maq.models.get(shape.name).kit.view, slim = narrow(), w = slim ? vw / $('.shape__view').clientHeight : vw / vh; maq.frame({ name: shape.name, clock: Math.max(0, shape.clock), time, cam: { ...v, yaw: v.yaw + shape.yaw + qx * 0.05, pitch: clamp(v.pitch + shape.tilt - qy * 0.02, 0.14, 1.25), dist: v.dist * (slim ? 0.92 * Math.max(1, 1.42 / w) : Math.max(1, 1.62 / w) * (vw < 1200 && !squat() ? 1.24 : 1.13)), shift: slim ? [0, -0.05] : [0.352, -0.005] } }); pins(maq.models.get(shape.name), shape.clock > maq.models.get(shape.name).clockEnd * 0.62 && want === shape.name);
 }
 /* the table */
 const seat = { yaw: 0.22, dist: 150, at: 0, i: -1, turn: 0, drag: null };
 function seats(dt) {
-  const r = el.table.getBoundingClientRect(), q = clamp(-r.top / (r.height - vh)), i = q < 0.10 ? -1 : Math.min(3, Math.floor((q - 0.10) / 0.225)), k = Math.max(0, i); $$('[data-seat]').forEach((b, j) => mark(b.parentNode, j === i)); $$('[data-door]').forEach((d, j) => on(d, 'is-on', j === k)); if (!maq?.models.get('table')) return;
+  const r = el.table.getBoundingClientRect(), q = clamp(-r.top / (r.height - vh)), i = q < 0.10 ? -1 : Math.min(3, Math.floor((q - 0.10) / 0.225)), k = Math.max(0, i); $$('[data-seat]').forEach((b, j) => mark(b.parentNode, j === i)); $$('[data-door]').forEach((d, j) => on(d, 'is-on', j === k)); if (!maq) { flat?.table.show(i < 0 ? 'table' : 'seat' + i); set($('.table__say'), '--seat', i < 0 ? 0 : 1); } if (!maq?.models.get('table')) return;
   const e = calm ? 1 : 1 - Math.exp(-dt * 2.6), to = 0.20 + k * Math.PI / 2; seat.yaw = lerp(seat.yaw, i < 0 ? 0.22 : to, e); seat.dist = lerp(seat.dist, i < 0 ? 150 : 92, e); seat.at = lerp(seat.at, i < 0 ? 0 : 1, e); if (!seat.drag) seat.turn = lerp(seat.turn, 0, 1 - Math.exp(-dt * 1.6)); seat.clock = (seat.clock ?? 0) + dt; const a = seat.yaw - 0.20, slim = narrow(), v = $('.table__view'), w = vw / v.clientHeight;
   maq.frame({ name: 'table', clock: calm ? 99 : seat.clock, time, cam: { yaw: seat.yaw + seat.turn + qx * 0.03, pitch: 0.52, dist: seat.dist * (slim ? Math.max(1, 1.5 / w) * lerp(0.92, 1.12, seat.at) : 1), at: [Math.sin(a) * 12 * seat.at, 0.5, Math.cos(a) * 12 * seat.at], fov: 0.46, shift: slim ? [0, lerp(-0.16, -0.30, seat.at)] : [lerp(0.37, 0.42, seat.at), -0.06] } }); set($('.table__say'), '--seat', seat.at.toFixed(3));
 }
@@ -115,12 +120,13 @@ function tick(dt) {
   time += dt; qx = lerp(qx, px, 1 - Math.exp(-dt * 3)); qy = lerp(qy, py, 1 - Math.exp(-dt * 3)); const y = scrollY, want = clamp(y / vh, 0, T.len); stage.x = calm || manual ? want : Math.abs(want - stage.x) > 3 ? want : lerp(stage.x, want, 1 - Math.exp(-dt * 9));
   const line = y + Math.min(40, vh * 0.05), here = spots.filter((s) => line >= s.top).pop(); let t = here?.n.dataset.tone ?? 'ink'; const open = !$('#menu').hidden; const inStage = near(el.stage); if (inStage) { const w = words(stage.x); if (here?.n === el.stage || !here) t = w; }
   if (open) t = 'cream'; if (t !== tone) { tone = t; el.bar.dataset.tone = t; } bar(y, here?.n);
+  if (flat && !world) { if (inStage) flat.land.show(stage.words(stage.x).say); else if (near($('.end__view'))) flat.end.show('evening'); }
   if (world) { const end = near($('.end__view')); if (inStage) { if (put(el.land, $('.stage__land'))) world.resize(); land(stage.x, dt); } else if (end) { if (put(el.land, $('.end__view'))) world.resize(); evening(); } }
   const a = near(el.shape), b = near(el.table); if (a || b) { if (maq) { if (put(maq.canvas, $(a ? '.shape__view' : '.table__view'))) maq.resize(); } a ? models(dt) : seats(dt); }
   if (india && near(el.india)) { if (near(el.india, -vh * 0.35)) india.enter(time); india.frame(time); if (india.start === null) india.t = time; }
   if (stream && near(el.carry)) { if (stream.show < 1 && near($('.carry__flow'), -vh * 0.12)) stream.show = calm ? 1 : Math.min(1, stream.show + dt / 1.9); stream.frame(time); }
 }
-let was = 0, up = 0; function bar(y, n) { const st = n === el.stage || !n, d = y - was; was = y; up = d > 0 ? 0 : d < 0 ? up - d : up; const pinned = n === el.shape || n === el.table; on(el.bar, 'is-away', !st && $('#menu').hidden && (d > 0 || (el.bar._cis_away ?? el.bar['_cis-away'])) && up < 24); on(el.bar, 'is-solid', !st && !pinned && y > n.offsetTop + 90 && $('#menu').hidden); if (n) set(el.bar, '--bar', { india: '#15393f', clients: '#efdfc3', end: '#0f2a30' }[n.classList[0]] ?? '#e3cfae'); $$('.bar nav a').forEach((l) => on(l, 'is-here', (n === el.stage ? (stage.x > T.leave + 0.3 ? '#sectors' : stage.x > 0.9 ? '#company' : '') : '#' + n?.id) === l.getAttribute('href'))); }
+let was = 0, up = 0; function bar(y, n) { const st = n === el.stage || !n, d = y - was; was = y; up = d > 0 ? 0 : d < 0 ? up - d : up; const pinned = n === el.shape || n === el.table; const left = st && y > el.stage.offsetHeight - vh + 30; on(el.bar, 'is-away', (!st || left) && $('#menu').hidden && (d > 0 || (el.bar._cis_away ?? el.bar['_cis-away'])) && up < 24); on(el.bar, 'is-solid', !st && !pinned && y > n.offsetTop + 90 && $('#menu').hidden); if (n) set(el.bar, '--bar', { india: '#15393f', clients: '#efdfc3', end: '#0f2a30' }[n.classList[0]] ?? '#e3cfae'); $$('.bar nav a').forEach((l) => on(l, 'is-here', (n === el.stage ? (stage.x > T.leave + 0.3 ? '#sectors' : stage.x > 0.9 ? '#company' : '') : '#' + n?.id) === l.getAttribute('href'))); }
 
 /* ------------------------------------------------------------------ what people can do */
 function go(y, quick) { if (calm || quick) return scrollTo(0, y); const a = scrollY, d = y - a, t0 = performance.now(), D = clamp(500 + Math.abs(d) * 0.16, 600, 1900); (function f(t) { const k = clamp((t - t0) / D); scrollTo(0, a + d * (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2)); if (k < 1 && !go.stop) requestAnimationFrame(f); go.stop = false; })(t0); }
@@ -132,7 +138,7 @@ function wire() {
   });
   $$('[data-look]').forEach((b) => { const [i, j] = b.dataset.look.split('-').map(Number), show = (v) => { stage.look = v ? LOOK[i][j] : null; $$('.scope button').forEach((x) => x.classList.toggle('is-on', v && x === b)); }; b.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && show(true)); b.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && show(false)); b.addEventListener('focus', () => b.matches(':focus-visible') && show(true)); b.addEventListener('blur', () => show(false)); b.addEventListener('click', () => show(!b.classList.contains('is-on') || !narrow())); });
   /* drag the bridge */
-  { let grab = null; const to = (x) => { const m = narrow() ? 1.25 * rem : 4 * rem, w = 2.8 * rem; scrollTo(0, (T.b0 + (T.b1 - T.b0) * clamp((x - m - w / 2) / (vw - 2 * m - w))) * vh); }; el.track.addEventListener('pointerdown', (e) => { grab = e.pointerId; el.track.setPointerCapture(grab); on(el.track, 'is-moved', true); to(e.clientX); e.preventDefault(); }); el.track.addEventListener('pointermove', (e) => { if (grab !== null) to(e.clientX); }); for (const n of ['pointerup', 'pointercancel']) el.track.addEventListener(n, () => { grab = null; }); el.track.addEventListener('keydown', (e) => { const d = { ArrowRight: 0.05, ArrowUp: 0.05, ArrowLeft: -0.05, ArrowDown: -0.05, PageUp: 0.2, PageDown: -0.2 }[e.key]; if (d) { e.preventDefault(); scrollBy(0, d * (T.b1 - T.b0) * vh); } }); }
+  { let grab = null; const to = (x) => { const m = (narrow() ? 1.25 : squat() ? 1.6 : 4) * rem, w = 2.8 * rem; scrollTo(0, (T.b0 + (T.b1 - T.b0) * clamp((x - m - w / 2) / (vw - 2 * m - w))) * vh); }; el.track.addEventListener('pointerdown', (e) => { grab = e.pointerId; el.track.setPointerCapture(grab); on(el.track, 'is-moved', true); to(e.clientX); e.preventDefault(); }); el.track.addEventListener('pointermove', (e) => { if (grab !== null) to(e.clientX); }); for (const n of ['pointerup', 'pointercancel']) el.track.addEventListener(n, () => { grab = null; }); el.track.addEventListener('keydown', (e) => { const d = { ArrowRight: 0.05, ArrowUp: 0.05, ArrowLeft: -0.05, ArrowDown: -0.05, PageUp: 0.2, PageDown: -0.2 }[e.key]; if (d) { e.preventDefault(); scrollBy(0, d * (T.b1 - T.b0) * vh); } }); }
   /* turn the models and the table */
   for (const [n, s, k] of [[$('.shape__view'), shape, 'yaw'], [$('.table__view'), seat, 'turn']]) { n.addEventListener('pointerdown', (e) => { s.drag = { x: e.clientX, y: e.clientY, t: performance.now() }; n.setPointerCapture(e.pointerId); on($('.shape__hint'), 'is-done', true); }); n.addEventListener('pointermove', (e) => { if (!s.drag) return; const t = performance.now(), dx = e.clientX - s.drag.x, dy = e.clientY - s.drag.y; s[k] -= dx * 0.0058; if (s === shape) { s.tilt = clamp(s.tilt + dy * 0.003, -0.3, 0.6); s.spin = lerp(s.spin, -dx * 0.0058 / Math.max(0.008, (t - s.drag.t) / 1000), 0.4); s.idle = -2; } s.drag = { x: e.clientX, y: e.clientY, t }; }); for (const q of ['pointerup', 'pointercancel']) n.addEventListener(q, () => { s.drag = null; }); }
   const step = (sec, f) => go(sec.offsetTop + f * (sec.offsetHeight - vh)); $$('.works button').forEach((b, i) => b.addEventListener('click', () => step(el.shape, (i + 0.4) / 5))); $$('[data-seat]').forEach((b, i) => b.addEventListener('click', () => step(el.table, 0.10 + 0.225 * (i + 0.5))));
@@ -154,16 +160,47 @@ function wire() {
 }
 const shut = () => { const m = $('#menu'); if (!m.hidden) { m.hidden = true; $('.bar__menu').textContent = 'Menu'; $('.bar__menu').setAttribute('aria-expanded', false); } };
 
+/* ------------------------------------------------------------------ smooth on every computer */
+/** When frames take too long the scenes are drawn with fewer pixels and simpler things far away, and with more again once there is room. */
+const pace = {
+  steps: [1], level: 0, sum: 0, n: 0, good: 0, wait: 0, floor: 0, rose: 0, stuck: 0,
+  plan(best) { this.steps = [1, 0.84, 0.7, 0.58, 0.48].map((k) => best * k); },
+  put() { const d = this.steps[this.level], low = this.level > 2 ? 2 : 4; for (const s of [world, maq]) if (s) { s.q.dpr = d; s.q.samples = Math.min(s.q.most ?? (s.q.most = s.q.samples), low); s.q.lod = [3, 3.6, 4.6, 6, 8][this.level]; s.resize(); } },
+  note(ms, now) {
+    if (flat || ms <= 0) return; const last = this.steps.length - 1;
+    if (ms > 260) { this.sum = this.n = 0; this.stuck += ms > 800 ? 2.5 : 1; if (this.stuck > 9 || (this.stuck > 7 && ms > 800)) return stills('too slow'); if (this.stuck > 5 && this.stuck < 7) { if (this.level < last) { this.stuck = 0; this.level = last; this.put(); } } return; }
+    this.stuck = 0; this.sum += ms; if (++this.n < 36) return; const avg = this.sum / this.n; this.sum = this.n = 0; if (now < this.wait) return;
+    if (avg > 90 && this.level === last) return stills('too slow');
+    if (avg > 25 && this.level < this.steps.length - 1) { if (now - this.rose < 9000) this.floor = this.level + 1; this.level++; this.good = 0; this.wait = now + 900; this.put(); }
+    else if (avg < 18.4 && this.level > this.floor && ++this.good > 9) { this.level--; this.good = 0; this.rose = now; this.wait = now + 900; this.put(); }
+  },
+};
+/** Says why this computer should not draw the scenes, if there is a reason. */
+function unfit() {
+  const g = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); if (!g) return 'no 3D here'; const e = /Firefox/.test(navigator.userAgent) ? null : g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER));
+  g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n) ? 'no graphics card' : '';
+}
+/** Without 3D (no support, a lost graphics card, or far too slow) the page shows still pictures of the same scenes. */
+let flat = null;
+function stills(why) {
+  if (flat) return; console.info('Still pictures:', why); world = null; maq = null; document.body.classList.add('is-flat'); $$('canvas.land,.shape__view canvas,.table__view canvas').forEach((c) => c.remove()); $('.shape__pins').replaceChildren();
+  flat = { land: new Flat($('.stage__land'), !calm), end: new Flat($('.end__view'), !calm), shape: new Flat($('.shape__view'), false), table: new Flat($('.table__view'), false) };
+}
+/** The sharpest picture this screen gets: never more than its own pixels, and a bound for very large screens. */
+const sharp = () => +(Q.get('dpr') || Math.min(devicePixelRatio, 1.6, Math.max(0.75, Math.sqrt(3.4e6 / (innerWidth * innerHeight)))));
+
 /* ------------------------------------------------------------------ start */
-const rest = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 30)));
+const nap = (ms) => new Promise((r) => setTimeout(r, ms)), rest = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 30)));
 async function start() {
-  const load = (v) => $('.curtain').style.setProperty('--load', v); load(0.15); wire(); measure(); const only = (Q.get('only') || 'land,models,table').split(','), dpr = +(Q.get('dpr') || Math.min(devicePixelRatio, 1.5));
-  if (only.includes('land')) { load(0.4); world = await World.open(el.land, window.BASE ?? '../real/a/', { dpr, samples: +(Q.get('ms') || 4), shadow: +(Q.get('sh') || 2048), taps: +(Q.get('taps') || 10), any: true, day: DAYS, keep: manual }); }
-  load(1); measure(); if (!manual) requestAnimationFrame(function f(t) { requestAnimationFrame(f); const n = t / 1000, dt = clamp(n - last, 0, 0.05); last = n; if (!document.hidden) tick(dt); });
+  const load = (v) => $('.curtain').style.setProperty('--load', v); load(0.15); wire(); measure(); const only = (Q.get('only') || 'land,models,table').split(','), dpr = sharp(), any = manual || Q.has('dpr') || Q.has('any'); pace.plan(dpr); if (Q.has('flat')) stills('asked for'); else if (!any) { const why = unfit(); if (why) stills(why); }
+  if (only.includes('land') && !flat) { load(0.4); try { world = await World.open(el.land, window.BASE ?? Q.get('base') ?? '../real/a/', { dpr, samples: +(Q.get('ms') || 4), shadow: +(Q.get('sh') || 2048), taps: +(Q.get('taps') || 10), any, day: DAYS, keep: manual, half: narrow() || Q.has('half') }); el.land.addEventListener('webglcontextlost', () => stills('lost')); } catch (e) { stills(e.message); } }
+  load(1); measure(); if (!manual) requestAnimationFrame(function f(t) { requestAnimationFrame(f); const n = t / 1000, ms = (n - last) * 1000, dt = clamp(n - last, 0, 0.05); last = n; if (document.hidden) return; tick(dt); if (!Q.has('dpr')) pace.note(ms, t); });
   await rest(); document.body.classList.remove('is-loading');
-  if (only.includes('models') || only.includes('table')) { await rest(); const c = document.createElement('canvas'); maq = new Maquette(c, { dpr, samples: +(Q.get('ms') || 4), shadow: +(Q.get('sh') || 2048), taps: +(Q.get('taps') || 16), any: true, keep: manual }); if (manual) maq.fast = true; $('.shape__view').appendChild(c); maq.resize(); for (const n of kits.ORDER) if (only.includes('models')) { await rest(); maq.add(n, kits[n]()); } if (only.includes('table')) { await rest(); maq.papers(papers()); maq.add('table', table()); } }
+  if (!flat && (only.includes('models') || only.includes('table'))) { await rest(); const c = document.createElement('canvas'); c.addEventListener('webglcontextlost', () => stills('lost')); try { maq = new Maquette(c, { dpr, samples: +(Q.get('ms') || 4), shadow: +(Q.get('sh') || 2048), taps: +(Q.get('taps') || 16), any, keep: manual }); } catch (e) { stills(e.message); window.ready = true; return; } if (manual) maq.fast = true; $('.shape__view').appendChild(c); maq.resize(); const jobs = [...(only.includes('models') ? kits.ORDER.map((n) => () => maq.add(n, kits[n]())) : []), ...(only.includes('table') ? [() => { maq.papers(papers()); maq.add('table', table()); }] : [])];
+    /* the models are put together one at a time between frames, the ones a visitor is about to see first */
+    const soon = () => manual || near(el.shape, vh * 2) || near(el.table, vh * 2); for (let t = 0; t < 26 && !soon(); t++) await nap(100); while (jobs.length && maq) { await rest(); if (!soon()) await nap(350); if (!maq) break; (near(el.table, vh) && only.includes('table') && !maq.models.has('table') ? jobs.pop() : jobs.shift())(); } }
   window.ready = true;
 }
 /* for stills and films: put the page at a place and a moment, and draw once */
-window.page = { T, LOOK, stage, shape, seat, get world() { return world; }, get maq() { return maq; }, get india() { return india; }, get stream() { return stream; }, tick, go, place, still(y, t = 6, n = 1) { scrollTo(0, y); time = t; for (let i = 0; i < n; i++) tick(1 / 30); } };
+window.page = { T, LOOK, stage, shape, seat, get world() { return world; }, get maq() { return maq; }, get india() { return india; }, get stream() { return stream; }, tick, go, place, pace, still(y, t = 6, n = 1) { scrollTo(0, y); time = t; for (let i = 0; i < n; i++) tick(1 / 30); } };
 start().catch((e) => { console.error(e); window.fail = String(e && e.stack || e); document.body.classList.remove('is-loading'); });

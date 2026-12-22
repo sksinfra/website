@@ -151,13 +151,13 @@ export function picture(gl, image, { srgb = false, wrapS = gl.CLAMP_TO_EDGE, wra
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapS);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapT);
-  aniso(gl, gl.TEXTURE_2D);
+  aniso(gl, gl.TEXTURE_2D); image.close?.();
   return t;
 }
-/** A tall picture cut into equal layers. */
+/** Equal layers: one picture for each, or a tall picture that is cut up here. */
 export async function layers(gl, image, w, h, n, { srgb = false, repeat = false } = {}) {
-  const t = gl.createTexture(), T = gl.TEXTURE_2D_ARRAY, cut = await Promise.all(Array.from({ length: n }, (_, i) => createImageBitmap(image, 0, i * h, w, h, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })));
-  gl.bindTexture(T, t);
+  const t = gl.createTexture(), T = gl.TEXTURE_2D_ARRAY, cut = Array.isArray(image) ? image : await Promise.all(Array.from({ length: n }, (_, i) => createImageBitmap(image, 0, i * h, w, h, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })));
+  w = cut[0].width; h = cut[0].height; gl.bindTexture(T, t);
   gl.texStorage3D(T, Math.floor(Math.log2(Math.max(w, h))) + 1, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, w, h, n);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   cut.forEach((b, i) => { gl.texSubImage3D(T, 0, 0, 0, i, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); });
@@ -168,8 +168,9 @@ export async function layers(gl, image, w, h, n, { srgb = false, repeat = false 
   aniso(gl, T);
   return t;
 }
-/** A picture's pixels, without colour management or premultiplying. */
-export async function load(url) {
+/** A picture's pixels, without colour management or premultiplying. half: at half size, for small screens with little memory. */
+export async function load(url, half = false) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, b = await createImageBitmap(await r.blob(), o); if (!half) return b;
+  const s = await createImageBitmap(b, { ...o, resizeWidth: b.width >> 1, resizeHeight: b.height >> 1, resizeQuality: 'medium' }); b.close(); return s;
 }
