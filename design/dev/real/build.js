@@ -64,7 +64,7 @@ function solids() {
 }
 
 export function buildWorks(land, { signs = [] } = {}) {
-  const parts = {}, R = rng(20261221), taken = new Set(), KEY = (x, z) => Math.floor(x / 4) * 100003 + Math.floor(z / 4);
+  const parts = {}, R = rng(20261221), taken = new Set(), cleared = new Set(), KEY = (x, z) => Math.floor(x / 4) * 100003 + Math.floor(z / 4);
   /** Marks a disc of ground as built on. */
   const mark = (x, z, r) => { for (let i = -r; i <= r; i += 3) for (let j = -r; j <= r; j += 3) if (i * i + j * j <= r * r + 4) taken.add(KEY(x + i, z + j)); };
   const markLine = (pts, r) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 4); for (let k = 0; k <= n; k++) mark(lerp(a[0], b[0], k / n), lerp(a[2], b[2], k / n), r); } };
@@ -112,9 +112,20 @@ export function buildWorks(land, { signs = [] } = {}) {
   {
     const c = AT.cross, y0 = road(c), over = 9.4;
     const level = (t) => y0 - 3.4 + (over + 3.4) * (1 - smooth(34, 205, Math.abs(t)));       // the cross road climbs over the main one
-    const pts = [];
-    for (let t = -330; t <= 330; t += 6) pts.push(W(c, t, level(t)));
-    ribbons.sweep(pts, 8.5, { style: 2, t0: 0.5, t1: 0.95, thick: 1.5, side: 0 }); markLine(pts, 13);
+    const pts = [], END = 270;
+    for (let t = -END; t <= END; t += 6) pts.push(W(c, t, level(t)));
+    ribbons.sweep(pts, 8.5, { style: 2, t0: 0.54, t1: 0.91, thick: 1.5, side: 0 }); markLine(pts, 13);
+    // on both sides it runs on over the hills as the old road it joins: it climbs with the ground, on a low bank
+    for (const b of [-1, 1]) {
+      const at = (u) => [c + (b > 0 ? 78 : 210) * smooth(330, 900, u), b * u], lie = (u) => { const [s, t] = at(u), f = path.at(s, t); return Math.max(u < 400 ? land.level(s, t) : -99, land.surface(f.x, f.z)); };
+      const us = [], low = [], arm = [];
+      for (let u = END; u <= (b > 0 ? 1100 : 640); u += 6) { us.push(u); low.push(Math.max(lie(u - 5), lie(u), lie(u + 5)) + 0.6); }
+      let ys = us.map((u) => Math.max(...us.map((v, i) => low[i] - 0.14 * Math.abs(u - v)))); ys[0] = level(END);
+      for (let n = 0; n < 30; n++) ys = ys.map((y, i) => (i === 0 || i === ys.length - 1 ? y : (ys[i - 1] + 2 * y + ys[i + 1]) / 4));
+      us.forEach((u, i) => { const p = W(...at(u), ys[i]); arm.push(p); for (let x = -16; x <= 16; x += 4) for (let z = -16; z <= 16; z += 4) if (x * x + z * z < 260) cleared.add(KEY(p[0] + x, p[2] + z)); });
+      if (b < 0) arm.reverse();
+      ribbons.sweep(arm, 8.5, { style: 2, t0: -9, t1: -9, thick: 0.6 }); ribbons.bank(arm, 8.7, 0.5, 9, 6);
+    }
     tag = c;
     for (const t of [-27, 0, 27]) for (const d of [-4.5, 4.5]) put('cyl', W(c + d, t, y0 - 3 + (over - 0.6) / 2), [1.7, over + 1.6, 1.7], null, C.board, 0, 0.42, 0.25, -8);
     const r = 46;
@@ -403,7 +414,7 @@ export function buildWorks(land, { signs = [] } = {}) {
     out.push({ shape: k, vertices: new Float32Array(v), indices: new Uint16Array(ix), groups });
   }
   mainRoad(ribbons);
-  return { parts: out, ribbons: ribbons.done(), taken: (x, z) => taken.has(KEY(x, z)) };
+  return { parts: out, ribbons: ribbons.done(), taken: (x, z) => taken.has(KEY(x, z)), cleared: (x, z) => cleared.has(KEY(x, z)) };
 }
 
 /* ---- ribbons ---- */
@@ -426,6 +437,17 @@ function ribbon() {
         if (last) for (let k = 0; k < row.length; k += 2) idx.push(last[k], last[k + 1], row[k + 1], last[k], row[k + 1], row[k]);
         last = row;
       }
+    },
+    /** An earth bank on both sides of a strip: from its edges, `down` metres below the top, out and down to the ground. */
+    bank(pts, w, down, out, drop) {
+      let last = null, run = 0;
+      pts.forEach((p, i) => {
+        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = norm([b[0] - a[0], 0, b[2] - a[2]]), r = [-d[2], 0, d[0]], row = [];
+        if (i) run += Math.hypot(p[0] - pts[i - 1][0], p[2] - pts[i - 1][2]);
+        for (const q of [-1, 1]) { const nn = norm([r[0] * q * drop, out, r[2] * q * drop]), e = (u, y) => [p[0] + r[0] * q * u, p[1] - y, p[2] + r[2] * q * u]; row.push(V(e(w - 0.4, down), nn, q * w, run, 10, -9), V(e(w + out, down + drop), nn, q * (w + out), run, 10, -9)); }
+        if (last) { idx.push(last[1], last[0], row[0], last[1], row[0], row[1]); idx.push(last[2], last[3], row[3], last[2], row[3], row[2]); }
+        last = row;
+      });
     },
     done: () => ({ vertices: new Float32Array(F), indices: new Uint32Array(idx), count: idx.length }),
   };

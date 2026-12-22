@@ -1,5 +1,5 @@
 # book.py   writes book.html, the numbered design book (1600 x 900 pages), from the pictures in out/book
-import os
+import os, json
 from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__)); B = D + '/out/book/'
 Image.MAX_IMAGE_PIXELS = None
@@ -24,8 +24,12 @@ for c, names in enumerate(COLS):
     a = Y[names[0]]; h = sum(H[n] for n in names); jpg(B + 'd-full.png', f'over{c}.jpg', (0, round(a * k), full.width, round((a + h) * k)))
     over += f'<div class="col"><img src="out/book/over{c}.jpg">' + ''.join(f'<b class="n" style="top:{(Y[n] - a) / 1440 * 278 + 6:.1f}px">{NUM[n]}</b>' for n in names) + '</div>'
 # the whole home page on a phone, in columns
-ph = Image.open(B + 'p-full.png'); n = 14; step = -(-ph.height // n); phone = []
-for i in range(n): jpg(B + 'p-full.png', f'ph{i:02}.jpg', (0, i * step, ph.width, min(ph.height, (i + 1) * step)), w=640, q=86); phone.append(f'<img src="out/book/ph{i:02}.jpg">')
+ph = Image.open(B + 'p-full.png'); tops = json.load(open(D + '/out/tops.json')); phone = []   # tops: node tops.js
+def top(name, k=0): return [y for y, _, n in tops if n.startswith(name)][k]
+jobs = [y for y, _, n in tops if n == 'li' and top('section#projects') < y < top('section#presence')]; models = [y for y, _, n in tops if n == 'li.m']
+edges = [0, top('div.core'), top('section#s1'), top('section#s3'), top('section#s5'), top('section#s7'), jobs[0], top('section#presence'), top('section#clients'), top('section#delivery'), models[1], top('section#work'), top('section#contact'), top('footer'), ph.height / 2]
+for i in range(len(edges) - 1): jpg(B + 'p-full.png', f'ph{i:02}.jpg', (0, round(edges[i] * 2), ph.width, round(edges[i + 1] * 2)), w=640, q=86); phone.append(f'<img src="out/book/ph{i:02}.jpg">')
+print('phone columns', [round(edges[i + 1] - edges[i]) for i in range(len(edges) - 1)])
 
 pages = []
 def page(html, cls=''): pages.append(f'<section class="page {cls}">{html}<span class="no">{len(pages) + 1}</span></section>')
@@ -37,7 +41,7 @@ page('<div class="pic"></div><div class="strip"></div><div class="words"><h1>Web
 page('''<h2>What changed after your review</h2>
 <div class="two"><figure><img src="out/book/before.jpg"><figcaption>Before: the version you reviewed</figcaption></figure><figure><img src="out/book/d-hero.jpg"><figcaption>Now: the same bridge in theme 1</figcaption></figure></div>
 <div class="five">
-<div><h3>“Way too lighter”</h3><p>The opening screen is about a third less bright: 57% on average, down from 84%. No large area is white any more.</p></div>
+<div><h3>“Way too lighter”</h3><p>The opening screen is a third less bright: 56% on average, down from 84%. No large area is white any more.</p></div>
 <div><h3>“More real-like”</h3><p>Photographed rock, soil, grass and asphalt. Scanned trees and real skies. Vehicles, crews and machines modelled in detail.</p></div>
 <div><h3>“The text is also not looking good over the visuals”</h3><p>Words now stand on solid ground, in calm sky or on a real road sign. Never across a busy picture.</p></div>
 <div><h3>“Your pointer moves the sun shall be removed”</h3><p>Removed, with its dial. The light now changes only as you scroll through the day.</p></div>
@@ -54,7 +58,7 @@ theme(1, 'Daylight', 'd-hero', 'The landscape runs the full width of the screen.
 theme(2, 'Golden hour', 't2-hero', 'The picture fills the whole screen in late, warm light. The headline is large, dark and set in open sky, clear of the bridge.', '', 'Newsreader for headlines, Hanken Grotesk for text', '<span style="font:430 62px/1 Newsreader;font-variation-settings:\'opsz\' 72;letter-spacing:-.02em">Aa Bridges</span>', [('#e3cfae', 'Sand'), ('#1a2a30', 'Ink'), ('#17393f', 'Deep teal'), ('#f3e4ca', 'Cream'), ('#e9a13b', 'Amber')], 't2-s3', 't2-projects', ('t2p-hero', 't2p-s3'), 'A sector on the journey', 'Projects')
 theme(3, 'Road signs', 't3-hero', 'The screen is a driver’s view of a wet road under a grey sky. The menu is a name plate, and the words are painted on the signs over the road.', '', 'Overpass, drawn from highway sign lettering', '<span style="font:700 57px/1 Overpass;letter-spacing:-.01em">Aa Bridges</span>', [('#00573a', 'Sign green'), ('#fbfdfa', 'Sign white'), ('#111a15', 'Black'), ('#6d7679', 'Wet asphalt')], 't3-s3', 't3-projects', ('t3p-hero', 't3p-s3'), 'A sector on the journey', 'Projects, as a destination board')
 
-page(f'<h2>Theme 1, page by page: the home page</h2><p class="sub">The numbers match the larger pictures on the next pages. The wording is the text you approved. Only a few captions and one button label (“See our sectors”) are new.</p><div class="over">{over}</div>')
+page(f'<h2>Theme 1, page by page: the home page</h2><p class="sub">The numbers match the larger pictures that follow. The wording is as you approved it; a few captions and the button “See our sectors” are new, and some small labels are gone.</p><div class="over">{over}</div>')
 page('<div class="pair"><div class="stack">' + fig('d-hero', 1, 'Opening') + fig('d-in', 3, 'The start of the sector journey') + '</div>' + fig('d-who', 2, 'Who we are. A drill core through a road, with the three promises beside it') + '</div>', 'plain')
 page('<div class="quad">' + fig('d-s1', 4, 'Expressways') + fig('d-s2', 5, 'Highways') + fig('d-s3', 6, 'Bridges & Flyovers') + fig('d-s4', 7, 'Railways') + '</div>', 'plain')
 page('<div class="quad">' + fig('d-s5', 8, 'Water') + fig('d-s6', 9, 'Transmission') + fig('d-s7', 10, 'Integrated Infrastructure') + '<div class="aside"><h3>How the journey works</h3><p>As you scroll, the camera flies along one road and the day passes from morning to evening.</p><p>The paved strip under the picture moves forward and stops above the sector you are in.</p><p>Point at a line, such as “Flyovers and viaducts”, and the camera goes to look at it.</p></div></div>', 'plain')
@@ -62,10 +66,10 @@ page('<div class="pair">' + fig('d-projects', 11, 'Projects. Each drawing is a t
 page('<div class="pair">' + fig('d-clients', 13, 'Clients') + fig('d-delivery', 14, 'How we deliver. The paved part shows what SKS carries under each contract') + '</div>', 'plain')
 page('<div class="pair">' + fig('d-work', 15, 'Work with us. Four lanes, one for each kind of visitor') + fig('d-contact', 16, 'Contact') + '</div>', 'plain')
 page('<div class="pair tri">' + fig('d-end', 17, 'Footer') + '<div class="stack">' + fig('d-priv', 18, 'Privacy policy') + fig('d-lost', 19, 'Page not found') + '</div></div>', 'plain')
-page('<h2>Theme 1 on a phone: the home page</h2><p class="sub"><b class="n">20</b> The page runs from column to column, and continues on the next page.</p><div class="ph">' + ''.join(phone[:7]) + '</div>')
-page('<div class="ph up">' + ''.join(phone[7:]) + '</div>', 'plain')
+page('<h2>Theme 1 on a phone: the home page</h2><p class="sub"><b class="n">20</b> The page runs from column to column, and continues on the next page.</p><div class="ph">' + ''.join(phone[:8]) + '</div>')
+page('<div class="ph up">' + ''.join(phone[8:]) + '</div>', 'plain')
 page('<div class="scr">' + fig('p-menu', 21, 'Menu, open') + fig('p-priv', 22, 'Privacy policy') + fig('p-priv2', 22, 'Privacy policy, further down') + fig('p-lost', 23, 'Page not found') + '</div>', 'plain')
-page('<h2>How it moves</h2><p class="sub">Six moments from the film sent with this file. On the website, the traffic, crews and light are drawn live in the browser.</p><div class="six">' + ''.join(f'<figure><img src="out/book/film{i}.jpg"><figcaption>{t}</figcaption></figure>' for i, t in enumerate(['The bridge at first light', 'Lifting off along the road', 'The interchange, with ramps being paved', 'Pointing at “Flyovers and viaducts”', 'Late sun through the power lines', 'The road runs on into the evening'])) + '</div><div class="notes"><p>Visitors who have asked their device for less motion get still pictures with the same words.</p><p>Slower phones get a lighter version of the scene. Speed on real phones, Safari and Firefox has not been tested yet; that is part of the build.</p></div>')
+page('<h2>How it moves</h2><p class="sub">Six moments from the film sent with this file. On the website, the traffic, crews and light are drawn live in the browser.</p><div class="six">' + ''.join(f'<figure><img src="out/book/film{i}.jpg"><figcaption>{t}</figcaption></figure>' for i, t in enumerate(['The opening, in morning light', 'Down onto the bridge as you scroll', 'The interchange, with ramps being paved', 'Pointing at “Flyovers and viaducts”', 'Late sun through the power lines', 'The road runs on into the evening'])) + '</div><div class="notes"><p>Visitors who have asked their device for less motion will get still pictures with the same words.</p><p>Slower phones will get a lighter version of the scene. Speed on real phones, Safari and Firefox has not been tested yet; that is part of the build.</p></div>')
 page('''<h2>What is needed from you</h2><div class="need"><div><h3>1. Choose a theme</h3><p>Theme 1, 2 or 3. You can also mix them, for example “theme 1 with the light of theme 2”.</p></div><div><h3>2. Approve the pages</h3><p>Reply with the numbers you want changed, for example “11: fewer drawings”. If the others are fine, add “approve the rest”.</p></div><div><h3>Then the build starts</h3><p>The full site goes on the review copy first, and you check it there. The live website changes only when you say “publish”.</p></div></div>
 <div class="good"><h3>Good to know</h3><ul><li>The landscapes are illustrations. They do not show your projects. Six to ten wide photographs from your sites would lift the projects section more than anything else.</li><li>The contact form still opens the visitor’s own email app. Sending directly needs a form service, which can be added during the build.</li><li>If you choose theme 2 or 3, its remaining pages will be drawn for your approval before the build.</li></ul></div><div class="dusk"></div>''', 'last')
 
@@ -99,7 +103,7 @@ figure{position:relative}figure img{border-radius:3px}figcaption{margin-top:9px;
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:start}.pair>figure>img{max-height:738px;object-fit:contain;object-position:left top}.plain{padding-top:48px}
 .quad{display:grid;grid-template-columns:repeat(2,622px);gap:12px 36px;justify-content:center}.aside{padding:26px 10px 0 0}.aside h3{font-size:26px}.aside p{margin-top:14px;font-size:18px;max-width:520px}
 .tri{grid-template-columns:860px 1fr}.stack{display:grid;gap:16px}.stack img{width:100%}
-.ph{display:grid;grid-template-columns:repeat(7,1fr);gap:18px;margin-top:20px;align-items:start}.ph img{border-radius:3px;box-shadow:0 0 0 1px #12241d24}.ph.up{margin-top:0}
+.ph{display:grid;grid-template-columns:repeat(8,1fr);gap:16px;margin-top:20px;align-items:start}.ph img{border-radius:3px;box-shadow:0 0 0 1px #12241d24}.ph.up{margin-top:0;grid-template-columns:repeat(6,1fr);gap:18px}
 .scr{display:grid;grid-template-columns:repeat(4,342px);gap:34.6px}.scr img{border-radius:10px;box-shadow:0 0 0 1px #12241d2e}
 .six{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 28px;margin-top:20px}.six figcaption{margin-top:7px}.notes{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:14px;font-size:15.5px;line-height:1.45;color:#3f5148}
 .last .no{color:#fff}.dusk{position:absolute;left:0;right:0;bottom:0;height:270px;background:url(out/book/dusk.jpg) center 62%/cover}

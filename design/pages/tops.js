@@ -1,0 +1,5 @@
+// node tops.js   where the blocks of the phone page start, for cutting its picture into columns
+const { chromium } = require('playwright'); const path = require('path');
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } }); await p.goto('file://' + path.resolve('t1/index.html')); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
+  const r = await p.evaluate(() => { const out = []; const seen = new Set(); for (const e of document.querySelectorAll('body *')) { const q = e.getBoundingClientRect(), y = Math.round(q.top + scrollY); if (q.width < 300 || q.height < 60 || seen.has(y)) continue; seen.add(y); out.push([y, Math.round(q.height), e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && e.className.baseVal === undefined ? '.' + String(e.className).split(' ').join('.') : '')]); } return out; });
+  require('fs').writeFileSync('out/tops.json', JSON.stringify(r)); console.log(r.length, r.map((x) => x.join(' ')).join('\n')); await b.close(); })();

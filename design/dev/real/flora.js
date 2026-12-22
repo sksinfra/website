@@ -7,7 +7,7 @@ import { AT, GORGE_Y, HW, S0, S1, cover, height, path } from './land.js';
 import { FARM, farmToMap, mapToFarm } from './farm.js';
 
 const BIN = 300;
-export function plant(land, spots, kinds, taken) {
+export function plant(land, spots, kinds, taken, cleared) {
   const R = rng(90210), K = {}, one = [], groves = [], shrubs = [];
   kinds.forEach((k, i) => (K[k.name] = i));
   const tint = () => [116 + R() * 34, 112 + R() * 40];
@@ -76,7 +76,7 @@ export function plant(land, spots, kinds, taken) {
   /* packed by stretch of road, so only what is near is drawn */
   const pack = (list, key, bin) => {
     const bins = new Map();
-    for (const p of list) { const b = Math.floor(p[key] / bin); if (!bins.has(b)) bins.set(b, []); bins.get(b).push(p); }
+    for (const p of list) { if (cleared(p.v[0], p.v[2])) continue; const b = Math.floor(p[key] / bin); if (!bins.has(b)) bins.set(b, []); bins.get(b).push(p); }
     return [...bins].map(([b, l]) => {
       const buf = new ArrayBuffer(l.length * 24), F = new Float32Array(buf), U = new Uint8Array(buf);
       l.forEach((p, i) => { F.set(p.v, i * 6); U.set(p.b.map((q) => clamp(Math.round(q), 0, 255)), i * 24 + 20); });

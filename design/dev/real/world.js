@@ -97,7 +97,7 @@ export class World {
     this.ribbons = { count: r.count, vao: vao(gl, [{ buf: buffer(gl, r.vertices), stride: 40, attrs: [[0, 3, gl.FLOAT, false, 0], [1, 3, gl.FLOAT, false, 12], [2, 4, gl.FLOAT, false, 24]] }], r.indices) };
     this.waters = [[AT.river, RIVER_Y, waterStrip(river, -7600, 7600, 190)], [AT.gorge, GORGE_Y, waterStrip(gorge, -1900, 1500, 330)]].map(([s, level, w]) => ({ s, level, count: w.count, vao: vao(gl, [{ buf: buffer(gl, w.vertices), stride: 16, attrs: [[0, 4, gl.FLOAT, false, 0]] }], w.indices) }));
     this.pathTex = texture(gl, path.n, 1, { internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT, data: path.data, filter: gl.NEAREST });
-    this.flora = plant(land, farm.spots, this.kinds, works.taken);
+    this.flora = plant(land, farm.spots, this.kinds, works.taken, works.cleared);
     for (const k of ['trees', 'shrubs', 'median', 'groves']) for (const g of this.flora[k]) g.vao = vao(gl, [{ buf: buffer(gl, new Uint8Array(g.data)), stride: 24, divisor: 1, attrs: [[0, 4, gl.FLOAT, false, 0], [1, 1, gl.FLOAT, false, 16], [2, 4, gl.UNSIGNED_BYTE, true, 20]] }]);
     this.makeTraffic();
   }
@@ -260,7 +260,7 @@ export class World {
       const e = { ...env, uVP: vpX };
       pr.land.use({ ...e, uFarm: this.farm, uTurn: [Math.cos(TURN), Math.sin(TURN), FARM, 0] });
       for (const q of this.land) if (inRange(q)) { gl.bindVertexArray(q.vao); gl.drawElements(gl.TRIANGLES, q.count, q.type, 0); }
-      if (!mirrored) for (const q of this.farLand) if (this.ahead(q, eye, flat)) { gl.bindVertexArray(q.vao); gl.drawElements(gl.TRIANGLES, q.count, q.type, 0); }
+      for (const q of this.farLand) if (mirrored ? mirrored(q) : this.ahead(q, eye, flat)) { gl.bindVertexArray(q.vao); gl.drawElements(gl.TRIANGLES, q.count, q.type, 0); }
       pr.ribbon.use(e);
       gl.bindVertexArray(this.ribbons.vao); gl.drawElements(gl.TRIANGLES, this.ribbons.count, gl.UNSIGNED_INT, 0);
       pr.part.use(e);
@@ -281,9 +281,10 @@ export class World {
       P[2] = C[0] * k; P[6] = C[1] * k; P[10] = C[2] * k + 1; P[14] = C[3] * k;          // nothing below the water is drawn
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.mirror.fbo); gl.viewport(0, 0, this.mirror.w, this.mirror.h);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
-      env.uRaw = 1; env.uCam = under;
-      scene(matMul(P, vm), under, (g) => (g.s1 ?? g.b) > near.s - 460 && (g.s0 ?? g.a) < near.s + 620, true);
-      env.uRaw = 0; env.uCam = eye;
+      const at = path.at(near.s), wide = (q) => q.z1 > at.z - 1500 && q.z0 < at.z + 1500, mist = env.uMist, fog = env.uFog;   // the far walls of the valley too, and no mist: the camera is under the water
+      env.uRaw = 1; env.uCam = under; env.uMist = [mist[0], 0, mist[2], mist[3]]; env.uFog = [fog[0] * 0.6, fog[1], fog[2], fog[3]];
+      scene(matMul(P, vm), under, (g) => (g.s1 ?? g.b) > near.s - 460 && (g.s0 ?? g.a) < near.s + 620, wide);
+      env.uRaw = 0; env.uCam = eye; env.uMist = mist; env.uFog = fog;
       this.mirror.resolve();
     }
 
