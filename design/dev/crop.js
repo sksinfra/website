@@ -1,0 +1,5 @@
+// node crop.js <x> <out> <w> <h> <dpr> [js]   one still of the land at a stage position, full size
+const { chromium } = require('playwright'); const fs = require('fs');
+(async () => { const [x, out, w, h, dpr, js] = process.argv.slice(2), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await br.newContext({ viewport: { width: +w, height: +h } })).newPage(); p.on('pageerror', (e) => console.log('pageerror', e.message.slice(0, 400)));
+  await p.goto(`http://127.0.0.1:8900/__dev/next/index.html?manual&only=land&ms=4&taps=10&sh=2048&dpr=${dpr}`); await p.waitForFunction(() => window.ready || window.fail, null, { timeout: 200000 });
+  const d = await p.evaluate(([x, js]) => { page.still(x * innerHeight, 8); if (js) { eval(js); page.still(x * innerHeight, 8); } return document.querySelector('.land').toDataURL('image/png'); }, [+x, js]); fs.writeFileSync(out, Buffer.from(d.split(',')[1], 'base64')); await br.close(); })();

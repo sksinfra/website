@@ -309,8 +309,8 @@ for (const k of ['shade', 'finish', 'glow']) S[k][0] = S.quad[0];
 
 const TOP = 1024;
 export class Maquette {
-  constructor(canvas, { dpr = 1, samples = 4, shadow = 2048, taps = 16, any = false } = {}) {
-    const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, depth: false, stencil: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !any });
+  constructor(canvas, { dpr = 1, samples = 4, shadow = 2048, taps = 16, any = false, keep = false } = {}) {
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, depth: false, stencil: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !any, preserveDrawingBuffer: keep });
     if (!gl) throw new Error('WebGL2 is not available');
     Object.assign(this, { gl, canvas, q: { dpr, samples, shadow }, prog: {}, models: new Map() });
     for (const k in S) this.prog[k] = program(gl, S[k][0].replace(/\bTAPS\b/g, String(taps)), S[k][1].replace(/\bTAPS\b/g, String(taps)), k);

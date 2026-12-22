@@ -7,7 +7,7 @@ import { clamp, curve, lerp, smooth } from './math.js';
 /* ---- the light through the day: a photographed sky, where its sun stands on the compass, and what the sun and the film do ---- */
 export const SKY = { dawn: 'qwantani_sunrise', gold: 'kloppenheim_06', day: 'kloofendal_48d_partly_cloudy', soft: 'evening_road_01', dusk: 'belfast_sunset', clear: 'table_mountain_1' };
 /** A colour as it should appear on the screen, turned back into the light that gives it: the film curve, backwards. */
-const paint = (hex) => [1, 3, 5].map((i) => {
+export const paint = (hex) => [1, 3, 5].map((i) => {
   const want = parseInt(hex.slice(i, i + 2), 16) / 255, shown = (v) => { v = (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14); v = Math.min(1, v); return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; };
   let a = 0, b = 6; for (let n = 0; n < 40; n++) { const m = (a + b) / 2; if (shown(m) < want) a = m; else b = m; } return (a + b) / 2;
 });

@@ -1,14 +1,15 @@
 # Design sources (review branch only)
 
-Working files behind the design book of 22 December 2026: three themes, and every page of theme 1.
+Working files behind the design rounds of December 2026. The first round was a design book with three themes. The second round, `dev/next/`, is a working prototype of the home page: theme 1's landscape with theme 2's colours, typefaces and teal pane.
 Nothing here is linked from the website. **Remove this folder before anything goes to `main`**, because the live site serves every file in the repository.
 
-Status: waiting for the owner to choose a theme and approve the pages. The site itself is built after that.
+Status: the prototype goes to the owner for approval. The site itself is built after that.
 
 | Folder | What it holds |
 | --- | --- |
 | `dev/real/` | The landscape engine (WebGL2, plain JavaScript modules, no libraries). `a/` holds the packed ground, tree and sky pictures. |
-| `dev/` | Small tools: local server, still renderer (`shoot.js` with the camera settings in `shots.json`), quick snapshots, contact sheets. |
+| `dev/next/` | The prototype. `page.py` writes `index.html` from the approved text; `main.js` runs the page (scroll, camera, pane, input); `maquette.js` draws the project models and the table, which `models.js` and `table.js` describe; `map.js` with `mapdata.js` is the India map; `stream.js` draws who carries what in each contract model. `t/` holds the small pictures of the sectors, rendered from the landscape with `thumbs.js`. |
+| `dev/` | Small tools: local server, still renderer (`shoot.js` with the camera settings in `shots.json`), quick snapshots, contact sheets. `pshot.js` takes stills of the prototype at any scroll position, `play.js` clicks, drags and types its way through the page and reports what failed. |
 | `pages/t1/` | Theme 1 "Daylight". `build.py` writes the home page, privacy policy and not-found page from the approved text. |
 | `pages/themes.html` | Themes 2 "Golden hour" and 3 "Road signs". |
 | `pages/motion.html`, `film.js` | The motion sample, filmed frame by frame. |
@@ -28,6 +29,7 @@ python3 "$WORK/dev/serve.py" "$REPO" "$WORK/dev" 8900
 ```
 
 Then, from `$WORK/design`: `python3 t1/build.py` writes the theme 1 pages, and `http://127.0.0.1:8900/__dev/d/motion.html` shows the motion sample.
+The prototype is at `http://127.0.0.1:8900/__dev/next/index.html`. After a change to `page.py`, run `python3 next/page.py` from `$WORK/dev`.
 From `$WORK/dev`: `node shoot.js shots.json ../design/stills 0 1` renders all stills again. The stills saved here are compressed copies.
 
 ## Where the pictures come from

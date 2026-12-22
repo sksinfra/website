@@ -11,7 +11,7 @@ import { buildWorks, rigs, valleyRigs } from './build.js';
 import * as V from './vehicles.js';
 import * as Few from './far.js';
 import { S } from './shaders.js';
-import { DAY, light, moment } from './tour.js';
+import { DAY, light, moment, paint } from './tour.js';
 
 const NEAR = 3, FAR = 15000;
 
@@ -29,8 +29,8 @@ export class World {
     return w;
   }
 
-  constructor(canvas, { dpr = 1, samples = 4, shadow = 2048, taps = 12, soft = 2.0, any = false, day = DAY, look = {}, signs = [] } = {}) {
-    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !any });
+  constructor(canvas, { dpr = 1, samples = 4, shadow = 2048, taps = 12, soft = 2.0, any = false, day = DAY, look = {}, signs = [], keep = false } = {}) {
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !any, preserveDrawingBuffer: keep });
     if (!gl) throw new Error('WebGL2 is not available');
     Object.assign(this, { gl, canvas, day, q: { dpr, samples, shadow, soft, signs }, lk: { film: 1, veg: [1, 1, 1], dry: [-0.06, 0], wet: 0, con: 1.0, sat: 1.08, ...look } });
     const fix = (src) => src.replace(/\bTAPS\b/g, String(taps));
@@ -163,11 +163,11 @@ export class World {
     const m = { ...moment(c), ...tweak }, aspect = this.w / this.h;
     const world = (s, r, u) => { const f = path.at(s, r); return [f.x, road(s) + u, f.z]; };
     // a tall screen stands further back, so the subject still fits its width
-    const tall = clamp((1.5 - aspect) / 1.05), fov = m.fov * (1 + tall * 0.52);
+    const tall = m.raw ? 0 : clamp((1.5 - aspect) / 1.05), fov = m.fov * (1 + tall * 0.52);
     let eye0 = world(m.s, m.r, m.u), at = world(m.ls, m.lr, m.lu);
     if (this.look && this.look.k > 0.001) {                 // a word was pointed at: go and look at what it means
-      const { to, near, k } = this.look, p = world(...to);
-      at = add(at, mul(sub(p, at), k)); eye0 = add(eye0, mul(sub(p, eye0), near * k));
+      const { to, near, from, k } = this.look, p = world(...to);
+      at = add(at, mul(sub(p, at), k)); eye0 = from ? add(eye0, mul(sub(world(...from), eye0), k)) : add(eye0, mul(sub(p, eye0), near * k)); m.fo = lerp(m.fo, Math.hypot(...sub(p, eye0)), k);
     }
     if (m.clear) { const p = path.find(eye0[0], eye0[2]); eye0[1] = Math.max(eye0[1], this.ground.level(p.s, p.t) + m.clear); }
     if (m.square !== undefined) { const q = path.at(m.square); at = [eye0[0] + q.tx * 200, eye0[1], eye0[2] + q.tz * 200]; }      // straight at whatever stands across the road there
@@ -197,7 +197,7 @@ export class World {
     return out;
   }
 
-  frame({ clock = 0, works, front, train, draw = 0, ink = [1, 0.93, 0.78], inkA = 1, time = 0, px = 0, py = 0, veil = 0, veilColor = [1, 1, 1], tweak, dof = 1 } = {}) {
+  frame({ clock = 0, works, front, train, draw = 0, ink = [1, 0.93, 0.78], inkA = 1, curtain = 0, cloth = '#17393f', time = 0, px = 0, py = 0, veil = 0, veilColor = [1, 1, 1], tweak, dof = 1 } = {}) {
     const gl = this.gl, { m, l, eye, at, sun, bearing, fov, aspect, tall } = this.compose(clock, px, py, tweak), pr = this.prog, lk = this.lk;
     this.now = { m, sun, eye, at, tall };
     const wc = works ?? clock, building = wc < -2.001;                       // the works can stand at another moment than the camera
@@ -309,10 +309,16 @@ export class World {
     gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
     pr.sky.use({ ...env, uInv: inv });
     gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (curtain > 0) {                                        // a plain colour in front of the land, but behind the lines of light
+      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
+      pr.curtain.use({ uCol: (this.cloth ??= {})[cloth] ??= paint(cloth), uK: curtain }); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+    }
     if (building && draw > 0) {                               // the design, in lines of light, wherever nothing stands yet
       gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
       pr.ghost.use({ uVP: vp, uClock: wc, uInk: [...ink, inkA], uDraw: draw });
-      for (const q of this.parts) if (q.s0 < 1260 && q.s1 > 300 && ['box', 'taper', 'rod'].includes(q.shape)) { pr.ghost.set({ uBoxy: q.shape === 'rod' ? 0 : 1, uTaper: q.shape === 'taper' ? 0.62 : 1 }); this.inst(q); }
+      const lines = () => { for (const q of this.parts) if (q.s0 < 1260 && q.s1 > 300 && ['box', 'taper', 'rod'].includes(q.shape)) { pr.ghost.set({ uBoxy: q.shape === 'rod' ? 0 : 1, uTaper: q.shape === 'taper' ? 0.62 : 1 }); this.inst(q); } };
+      if (curtain < 1) lines();
+      if (curtain > 0) { gl.disable(gl.DEPTH_TEST); pr.ghost.set({ uInk: [...ink, inkA * curtain] }); lines(); gl.enable(gl.DEPTH_TEST); }      // with the curtain down there is nothing for a line to hide behind
       gl.disable(gl.BLEND);
     }
     gl.depthMask(true); gl.depthFunc(gl.LESS);
@@ -332,7 +338,7 @@ export class World {
     twice(this.g1.tex, this.g2, this.g2b, 1); twice(this.g2.tex, this.g2, this.g2b, 1.6);
     pass(pr.finish, null, {
       uTex: this.scene.color, uSoftTex: this.half.tex, uGlowTex: this.g1.tex, uGlowTex2: this.g2.tex, uDepth: this.scene.depth, uShadeTex: this.sh1.tex, uClip: [NEAR, FAR],
-      uLens: [m.fo, m.fo * 1.1, dof, (time * 24) % 97], uVeil: veilColor, uVeilK: veil, uGlowK: 0.8, uShadeK: this.lk.shade ?? 0.85, uTone: this.lk.tone ?? 0.9,
+      uLens: [m.fo, m.fo * 1.1, dof, (time * 24) % 97], uVeil: veilColor, uVeilK: veil, uGlowK: 0.8, uShadeK: (this.lk.shade ?? 0.85) * (1 - curtain), uTone: this.lk.tone ?? 0.9,
     });
   }
 

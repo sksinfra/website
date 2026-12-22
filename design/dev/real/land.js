@@ -15,7 +15,7 @@ export const AT = {
   valley: [420, 1190], pylons: [560, 800, 1040], gorge: 806,
   cut: 1335, cross: 1700,
   town: [2090, 2520],
-  river: 2800, piers: [2680, 2800, 2920], abut: [2618, 2982],
+  river: 2800, piers: [2680, 2800, 2920], abut: [2618, 2982], under: 3008,
   rail: [3040, 3760],
   water: [3790, 4130],
   power: [4230, 4760],
@@ -131,7 +131,9 @@ export function height(s, t, x, z) {
   const railway = smooth(AT.rail[0] - 40, AT.rail[0] + 30, s) * (1 - smooth(AT.rail[1] - 30, AT.rail[1] + 40, s));
   const half = HW + 3 + (t < 0 ? 46 * railway : 0), e = Math.max(0, at - half);
   const steep = lerp(0.62, 1.9, Math.exp(-(((s - AT.cut) / 150) ** 2)));
-  return at < 700 ? lerp(clamp(h, yr - e * 0.6, yr + e * steep), h, Math.max(v, w, smooth(420, 700, at))) : h;
+  const out = at < 700 ? lerp(clamp(h, yr - e * 0.6, yr + e * steep), h, Math.max(v, w, smooth(420, 700, at))) : h;
+  // the way in to the underpass, dug out of the embankment
+  return t > 24 && t < 130 && Math.abs(s - AT.under) < 12 ? lerp(out, road(AT.under) - 13.9, smooth(24, 27, t) * (1 - smooth(84, 130, t)) * (1 - smooth(6.5, 11.5, Math.abs(s - AT.under)))) : out;
 }
 export const groundAt = (s, t) => { const f = path.at(s, t); return height(s, t, f.x, f.z); };
 
@@ -140,7 +142,7 @@ export function cover(s, t, x, z, h, slope) {
   const at = Math.abs(t), d = river.far(x, z), up = upland(s), tt = clamp(t, -700, 700);
   const a = AT.valley[0] + (tt < 0 ? tt * 0.85 : tt * 0.3), b = AT.valley[1] + (tt < 0 ? -tt * 0.62 : -tt * 0.1);
   const valley = smooth(a - 90, a + 120, s) * (1 - smooth(b - 120, b + 90, s)) * (1 - smooth(900, 2600, at));
-  const built = Math.max(zone(s, t, AT.town[0] - 10, AT.town[1] + 10, 44, 330, 26), zone(s, t, AT.water[0], AT.water[1], 36, 250, 20), zone(s, t, AT.plots[0] - 10, AT.plots[1] + 10, -326, 326, 22), zone(s, t, 1470, 1930, -230, 230, 40));
+  const built = Math.max(zone(s, t, AT.town[0] - 10, AT.town[1] + 10, 44, 330, 26), zone(s, t, AT.water[0], AT.water[1], 36, 250, 20), zone(s, t, AT.plots[0] - 10, AT.plots[1] + 10, -326, 326, 22), zone(s, t, 1470, 1930, -230, 230, 40), zone(s, t, AT.under - 36, AT.under + 30, 24, 96, 26));
   const wildness = noise(x / 420 + 12, z / 420 + 5) * 0.7 + noise(x / 150 + 2, z / 150 + 9) * 0.3;
   const sand = Math.max((1 - smooth(96, 150, d)) * (1 - smooth(4, 11, h)), valley * (1 - smooth(GORGE_Y + 2, GORGE_Y + 7, h)) * 0.9);
   const steepness = smooth(0.10, 0.19, slope);

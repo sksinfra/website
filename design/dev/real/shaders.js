@@ -369,7 +369,7 @@ float line(float x, float c, float w) { float f = fwidth(x); return clamp((w - a
 float dash(float v, float a, float b) { float f = fract(v / a); float w = fwidth(v) / a; return smoothstep(0., w, f) * (1. - smoothstep(b, b + w, f)); }
 void main() {
   int st = int(vU.z + .5);
-  if (vU.w > uClock) discard;
+  if (vU.w > uClock || (st == 9 && vU.x > 27.4 && abs(vU.y - 3008.) < 8.9)) discard;       // (the second: the way in to the underpass)
   vec3 N = normalize(vN), V = normalize(uCam - vP), alb;
   float u = vU.x, v = vU.y, ao = 1., glow = 0., green = 0., sh = sunlight(vP, N), au = abs(u), gloss = 0.;
   vec3 em = vec3(0.); vec2 p = vP.xz;
@@ -393,7 +393,7 @@ void main() {
         float mark = line(au, 3.15, .10) + line(au, 15.5, .10) + (line(au, 7.3, .085) + line(au, 11.4, .085)) * dash(v, 9., .34);
         alb = mix(alb, vec3(.60, .60, .57) * (.86 + .2 * n3.a), clamp(mark, 0., 1.) * .9);
       }
-      em += vec3(.10, .92, .36) * (1. - smoothstep(0., .5, near)) * .9;
+      em += vec3(1., .56, .14) * (1. - smoothstep(0., .5, near)) * .9;
     }
     green = 1. - smoothstep(0., .5, near);
     if (st == 12) gloss = .7;
@@ -412,7 +412,7 @@ void main() {
   } else if (st == 15) { alb = mix(vec3(.27, .255, .235) * clamp(conc, .5, 1.5), mat(3, p / 12.) * vec3(1.25, 1.45, 1.8), .30 + .4 * n2.r); }
   else if (st == 16) { alb = mix(mat(1, p / 5.) * vec3(.27, .41, .32) * uVeg, mat(4, p / 4.) * vec3(.9, 1.05, 1.3), smoothstep(.35, .65, n2.r)); alb = mix(mat(3, p / 14.) * vec3(1.08, 1.2, 1.42), alb, smoothstep(10., 90., uFront - v)); }
   else if (st == 14) { alb = vec3(.36, .375, .385) * (.85 + .3 * n3.a); gloss = .5; if (v > uFront - 30.) discard; }
-  if (st < 8 && vU.w > -1.) { float lead = uClock - vU.w; green = max(green, (1. - smoothstep(0., .006, lead)) * .9); em += vec3(.10, .92, .36) * (1. - smoothstep(0., .0035, lead)) * .7 * step(vU.w, 90.); }
+  if (st < 8 && vU.w > -1.) { float lead = uClock - vU.w; green = max(green, (1. - smoothstep(0., .006, lead)) * .9); em += vec3(1., .56, .14) * (1. - smoothstep(0., .0035, lead)) * .7 * step(vU.w, 90.); }
   float wet = uWet * gloss * smoothstep(.35, .75, n2.r + n3.r * .4);
   alb *= 1. - .45 * wet;
   if (top && uNight > 0. && (v > uLampFrom || (v > 338. && v < 1222.)) && st == 13) {      // pools of lamp light on the carriageway
@@ -425,7 +425,7 @@ void main() {
     float fr = (.03 + .97 * pow(1. - max(dot(n, V), 0.), 5.)) * mix(.15, 1., wet) * gloss;
     c += sky(vec3(r.x, abs(r.y) + .01, r.z), mix(5.5, 2.5, wet)) * fr + uSunCol * pow(max(dot(r, uSun), 0.), mix(22., 180., wet)) * mix(.035, .7, wet) * sh * gloss;
   }
-  c = mix(c, vec3(.02, .55, .19) * (uSunCol + ambient(N)), green * .85);
+  c = mix(c, vec3(.62, .30, .05) * (uSunCol + ambient(N)), green * .85);
   o = seal(air(c, vP) + em, clamp(green * .25 + glow, 0., 1.));
 }`],
 
@@ -524,6 +524,7 @@ void main() {
   blur: [`${HEAD}out vec2 vT; void main() { vec2 q = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); vT = q * .5 + .5; gl_Position = vec4(q, 0., 1.); }`,
   `${HEAD}uniform sampler2D uTex; uniform vec2 uStep; in vec2 vT; out vec4 o;
 void main() { o = texture(uTex, vT) * .1964; o += (texture(uTex, vT + uStep * 1.4118) + texture(uTex, vT - uStep * 1.4118)) * .2969; o += (texture(uTex, vT + uStep * 3.2941) + texture(uTex, vT - uStep * 3.2941)) * .0945; o += (texture(uTex, vT + uStep * 5.1765) + texture(uTex, vT - uStep * 5.1765)) * .0104; }`],
+  curtain: [null, `${HEAD}uniform vec3 uCol; uniform float uK; in vec2 vT; out vec4 o; void main() { o = vec4(uCol, uK); }`],
   glow: [null, `${HEAD}uniform sampler2D uTex; uniform vec2 uStep; in vec2 vT; out vec4 o;
 void main() { vec4 a = texture(uTex, vT + uStep * vec2(-1., -1.)), b = texture(uTex, vT + uStep * vec2(1., -1.)), c = texture(uTex, vT + uStep * vec2(-1., 1.)), d = texture(uTex, vT + uStep); o = vec4((a.rgb * a.a + b.rgb * b.a + c.rgb * c.a + d.rgb * d.a) * .25, 1.); }`],
   /* how much of the sky each point can see, from the depth picture */
@@ -566,4 +567,4 @@ void main() {
 }`],
 };
 S.trafficDepth = [S.traffic[0], `${HEAD}void main() {}`];
-S.glow[0] = S.finish[0] = S.shade[0] = S.blur[0];
+S.curtain[0] = S.glow[0] = S.finish[0] = S.shade[0] = S.blur[0];

@@ -142,14 +142,14 @@ export function buildWorks(land, { signs = [] } = {}) {
         loop.push(W(s, t, lerp(road(s) + 0.1, level(ct) + 0.1, smooth(0.1, 0.95, k))));
       }
       markLine(loop, 8);
-      ribbons.sweep(loop, 4.4, { style: 3, t0: 0.55 + 0.05 * (a + 1) + 0.05 * (b + 1), t1: 1.0 + 0.05 * (a + 1), thick: 1 });
+      ribbons.sweep(loop, 4.4, { style: 3, t0: 0.48 + 0.05 * (a + 1) + 0.05 * (b + 1), t1: 0.84 + 0.05 * (a + 1), thick: 1 });
       const P = [[c + a * 268, b * 20.5], [c + a * 176, b * 66], [c + a * 78, b * 142], [c + a * 13.5, b * 262]];
       for (let i = 0; i <= 44; i++) {
         const k = i / 44, m = 1 - k, q = [0, 1].map((n) => m * m * m * P[0][n] + 3 * m * m * k * P[1][n] + 3 * m * k * k * P[2][n] + k * k * k * P[3][n]);
         ramp.push(W(q[0], q[1], lerp(road(q[0]) + 0.05, level(262) + 0.05, smooth(0.05, 0.9, k))));
       }
       markLine(ramp, 8);
-      ribbons.sweep(ramp, 4.6, { style: 3, t0: 0.6, t1: 1.12, thick: 1 });
+      ribbons.sweep(ramp, 4.6, { style: 3, t0: 0.55, t1: 0.95, thick: 1 });
     }
   }
 
@@ -209,6 +209,22 @@ export function buildWorks(land, { signs = [] } = {}) {
     // closing pours and the end spans
     for (const s of [2740, 2860, 2622.6, 2977.4]) { tag = s; for (const [w, h, dy] of [[36, 1.1, 1.05], [14, 3.1, 3.05]]) put('box', W(s, 0, road(s) - dy), [w, h, 6], yaw(s), C.board, 0, 2.915, 0.045, 7, 0); }
     for (const s of AT.abut) { tag = s; put('box', W(s, 0, road(s) - 9), [38, 17, 7], yaw(s), C.board, 0, -9, 0.2, 0, 0.3); }
+  }
+
+  /* ---------------- 3b. a village road under the embankment, just past the river ---------------- */
+  {
+    const s = AT.under, fl = road(s) - 13.9, H = 7.4, t0 = 28; tag = s;
+    const P = (ds, t, up, size, col, mat = 0) => put('box', W(s + ds, t, fl + up), size, yaw(s), col, mat, -9, 0.1, 0, 0);
+    for (const m of [-1, 1]) {
+      P(m * 6.7, t0, H / 2 - 0.6, [1.4, H + 1.2, 4.4], C.board); P(m * 4.42, t0 - 0.4, 2.8, [2.0, 5.6, 0.3], C.cool);
+      const a = W(s + m * 8.6, t0, 0), b = W(s + m * 13.6, t0 + 15, 0), n = 22;          // the wing walls, opening out and coming down with the bank
+      for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, top = lerp(H, 1.4, f); put('box', [lerp(a[0], b[0], f), fl + top / 2 - 0.7, lerp(a[2], b[2], f)], [0.7, top + 1.2, 15.9 / n + 0.02], qYaw(Math.atan2(b[0] - a[0], b[2] - a[2])), C.board, 0, -9, 0.1, 0, 0); }
+      bar([a[0], fl + H, a[2]], [b[0], fl + 1.4, b[2]], 0.95, C.cool, 0, -9, 0.1, 0, 'box', 0.5);
+    }
+    P(0, t0, (5.6 + H) / 2, [1.4, H - 5.6, 9.2], C.board); P(0, t0 + 0.2, H + 0.3, [2.2, 0.6, 18.4], C.cool);
+    P(0, t0 - 0.86, 2.8, [0.2, 5.6, 9.2], C.dark, 7); P(0, t0 - 0.7, 1.75, [0.1, 3.1, 5.0], [226, 214, 190]);   // the dark inside, and daylight at the far end
+    const p = []; for (let t = t0 - 0.6; t <= 236; t += 6) p.push(W(s, t, t < 84 ? fl + 0.25 : Math.max(land.level(s - 4, t), land.level(s, t), land.level(s + 4, t)) + 0.35));
+    ribbons.sweep(p, 3.1, { style: 15, t0: -9, t1: -9, thick: 0.4 }); markLine(p, 6); const g = W(s, 38, 0); mark(g[0], g[2], 15);
   }
 
   /* ---------------- 4. the railway: track, masts, wires ---------------- */
