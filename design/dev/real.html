@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>dev</title>
+<style>html,body{margin:0;height:100%;background:#ccc}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="module">
+import { World } from '/__dev/real/world.js';
+import * as tour from '/__dev/real/tour.js';
+const q = new URLSearchParams(location.search);
+try {
+  const w = await World.open(document.getElementById('c'), '/__dev/real/a/', { dpr: +(q.get('dpr') || 1), samples: +(q.get('ms') || 4), shadow: +(q.get('sh') || 2048), taps: +(q.get('taps') || 10), any: true, signs: JSON.parse(q.get('signs') || '[]'), more: Object.values(tour.SKY), ...(window.OPTS || {}) });
+  window.world = w; window.tour = tour;
+  window.grab = (o) => { const t = performance.now(); if (o.look) Object.assign(w.lk, o.look); if (o.day) w.day = Array.from({ length: 6 }, (_, i) => ({ ...tour.DAY[i], ...(o.day[i] || {}) })); w.resize(); w.frame(o); const d = w.canvas.toDataURL('image/png'); window.ms = performance.now() - t; return d; };
+  window.ready = true;
+} catch (e) { window.fail = String(e && e.stack || e); }
+</script>

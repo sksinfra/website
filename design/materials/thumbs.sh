@@ -1,0 +1,3 @@
+# thumbs.sh <kind-label> ids...
+L=$1; shift; mkdir -p thumbs/$L
+for i in "$@"; do echo "$i"; done | xargs -P 8 -I{} sh -c 'curl -s -m 30 -A "Mozilla/5.0" "https://cdn.polyhaven.com/asset_img/thumbs/{}.png?width=360&height=240" -o thumbs/'$L'/{}.png'

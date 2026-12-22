@@ -1,0 +1,43 @@
+# Design sources (review branch only)
+
+Working files behind the design book of 22 December 2026: three themes, and every page of theme 1.
+Nothing here is linked from the website. **Remove this folder before anything goes to `main`**, because the live site serves every file in the repository.
+
+Status: waiting for the owner to choose a theme and approve the pages. The site itself is built after that.
+
+| Folder | What it holds |
+| --- | --- |
+| `dev/real/` | The landscape engine (WebGL2, plain JavaScript modules, no libraries). `a/` holds the packed ground, tree and sky pictures. |
+| `dev/` | Small tools: local server, still renderer (`shoot.js` with the camera settings in `shots.json`), quick snapshots, contact sheets. |
+| `pages/t1/` | Theme 1 "Daylight". `build.py` writes the home page, privacy policy and not-found page from the approved text. |
+| `pages/themes.html` | Themes 2 "Golden hour" and 3 "Road signs". |
+| `pages/motion.html`, `film.js` | The motion sample, filmed frame by frame. |
+| `pages/book*` | The design book. |
+| `pages/stills/` | Rendered pictures used by the pages. |
+| `materials/` | How the photographed materials were fetched, baked and packed. |
+
+## Set it up again
+
+Needs Python 3 with Pillow, NumPy and OpenCV, and Node with Playwright. Blender is only needed for the drill core (`pages/core.py`) and for baking trees (`materials/bake.py`).
+
+```bash
+export WORK=/path/to/a/work/folder REPO=/path/to/this/repository
+mkdir -p "$WORK" && cp -r "$REPO/design/dev" "$WORK/dev" && cp -r "$REPO/design/pages" "$WORK/design" && cp -r "$REPO/design/materials" "$WORK/assets"
+ln -s ../design "$WORK/dev/d" && mkdir -p "$WORK/dev/out" "$WORK/design/out"
+python3 "$WORK/dev/serve.py" "$REPO" "$WORK/dev" 8900
+```
+
+Then, from `$WORK/design`: `python3 t1/build.py` writes the theme 1 pages, and `http://127.0.0.1:8900/__dev/d/motion.html` shows the motion sample.
+From `$WORK/dev`: `node shoot.js shots.json ../design/stills 0 1` renders all stills again. The stills saved here are compressed copies.
+
+## Where the pictures come from
+
+The landscapes are drawn by the engine. They are illustrations and do not show projects of the company.
+
+- Ground, rock, concrete and asphalt photographs, scanned trees and sky photographs: Poly Haven, CC0.
+  - Surfaces: aerial_asphalt_01, aerial_beach_01, aerial_grass_rock, aerial_rocks_02, asphalt_02, brown_mud_dry, cliff_side, concrete_floor_worn_001, concrete_wall_006, dirt_aerial_02, farm_soil, forrest_ground_01, gravel_stones, leafy_grass, withered_grass
+  - Trees: fir_tree_01, island_tree_01, island_tree_02, jacaranda_tree, searsia_burchellii, searsia_lucida, shrub_04, tree_small_02
+  - Skies: the `*_puresky` pictures named in `dev/real/a/sky.json`
+- Relief map: Terrain Tiles (Mapzen, on AWS Open Data), zoom 7, x 87 to 98, y 48 to 62. Uses SRTM, GMTED2010 and ETOPO1 data; credit is required on the finished page.
+- State outlines: DataMeet India community, CC BY 4.0.
+- Typefaces: Mona Sans, Newsreader, Hanken Grotesk and Overpass, SIL Open Font License. The licence is next to each font.

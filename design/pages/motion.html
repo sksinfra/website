@@ -1,0 +1,75 @@
+<!doctype html><html lang="en-IN"><meta charset="utf-8"><title>Theme 1 in motion</title><link rel="stylesheet" href="t1/film.css">
+<style>
+html,body{overflow:hidden;height:900px;width:1440px}
+.stage{position:relative;width:1440px;height:900px;overflow:hidden;background:var(--ground)}
+#w{position:absolute;left:0;top:72px;width:1440px;height:540px;display:block}
+#strip{position:absolute;left:0;top:576px;width:1440px;height:36px;z-index:2}
+.words{position:absolute;left:0;right:0;top:612px;height:288px;overflow:hidden}
+.set{position:absolute;inset:0;padding:0 64px;visibility:hidden}
+.ln{overflow:hidden;display:block}.ln>*{display:block;will-change:transform}
+.open h1{font-size:82px;line-height:1.06;white-space:nowrap;margin-left:-3px;padding-top:22px}
+.open .row{display:grid;grid-template-columns:452fr 460fr 304fr;column-gap:48px;margin-top:18px}
+.names{position:absolute;left:64px;right:64px;top:0;padding:13px 0 0;overflow:hidden}.names li{transition:none}
+.sec{padding-top:78px}.sec .g{display:grid;grid-template-columns:560fr 372fr 380fr}
+.sec h2{font-size:62px;line-height:1.06}.sec .say{font-size:19px;line-height:1.46;padding-top:8px;padding-right:52px}
+.sec .looks li{position:relative}.sec .looks li::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--leaf);transform:scaleX(var(--on,0));transform-origin:0 50%}
+#night{position:absolute;inset:0;background:var(--deep);transform:translateY(101%)}.last{color:#fff;padding-top:52px}.last .big{font-size:62px;line-height:1.08}.last img{height:74px;margin-top:34px}
+#hand{position:absolute;z-index:9;left:0;top:0;width:26px;filter:drop-shadow(0 2px 3px #0005)}
+</style>
+<div class="stage"><header class="bar" style="position:absolute;left:0;right:0;top:0"><a><img src="logo-lockup.svg" alt=""></a><nav><a>Company</a><a>Sectors</a><a>Projects</a><a>Presence</a><a>Delivery</a><a class="btn">Get in touch</a></nav></header>
+<canvas id="w"></canvas><canvas id="strip" width="2880" height="72"></canvas>
+<div class="words"><div class="set open" data-i="0"><h1 class="ln"><span>Paving the way for future mobility</span></h1><div class="row"><p class="lead ln"><span>We build the infrastructure that moves India forward.</span></p><p class="soft ln"><span>SKS Infra transforms ambitious visions into enduring assets – engineering progress, connecting communities and powering the future with precision, purpose and scale.</span></p><div class="act ln"><span style="display:flex;flex-direction:column;gap:10px;align-items:flex-end"><a class="btn">See our sectors</a><a class="btn alt">Work with us</a></span></div></div></div>
+<ol class="stops names" id="names"></ol><div id="night"></div><div class="set last" data-i="8"><p class="big ln"><span>Paving the way for future mobility.</span></p><div class="ln"><img src="logo-lockup-light.svg" alt=""></div></div></div>
+<svg id="hand" viewBox="0 0 24 34"><path d="M3 2v23l5.600-5.200 3.700 8.900 4.300-1.800-3.700-8.700H20Z" fill="#12241d" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg></div>
+<script type="module">
+import { World } from '/__dev/real/world.js';
+import * as tour from '/__dev/real/tour.js';
+const q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
+const NAMES = ['Expressways', 'Highways', 'Bridges & Flyovers', 'Railways', 'Water', 'Transmission', 'Integrated Infrastructure'];
+const SECT = [
+  ['Expressways', 'Greenfield, access-controlled corridors engineered for speed, safety and decades of traffic.', [['Greenfield alignments', '14% 4%'], ['Multi-lane carriageways', '62% 92%'], ['Interchanges and structures', '50% 46%']]],
+  ['Highways', 'National and state highways, bypasses and ring roads that carry traffic through and around growing cities.', [['Two-lane with paved shoulders to four-lane', '30% 62%'], ['Bypasses and ring roads', '16% 24%'], ['Widening and upgradation', '58% 92%']]],
+  ['Bridges &<br>Flyovers', 'The structures that lift an alignment over rivers, railways and junctions.', [['Major and minor bridges', '38% 58%'], ['Flyovers and viaducts', '60% 32%'], ['Vehicular underpasses', '78% 14%']]],
+  ['Railways', 'Overhead electrification and traction power that let trains run faster and heavier.', [['25 kV and 2×25 kV overhead equipment', '46% 40%'], ['Traction upgrades for higher speeds', '64% 84%'], ['Electrification of new and doubled lines', '40% 20%']]],
+  ['Water', 'Networks that carry water to where it is needed, and take it safely away.', [['Water supply networks', '66% 66%'], ['Pipelines and distribution', '32% 60%'], ['Stormwater drainage', '46% 28%']]],
+  ['Transmission', 'Power networks strengthened from the substation to the last service line.', [['HT and LT network infrastructure', '27% 14%'], ['Loss-reduction programmes', '66% 44%'], ['Transmission and distribution lines', '44% 18%']]],
+  ['Integrated<br>Infrastructure', 'Industrial corridors and townships where roads, drainage, utilities and power arrive as one programme.', [['Industrial corridors', '46% 20%'], ['Internal roads and drainage', '40% 78%'], ['Utilities and power', '84% 64%']]]];
+$('#names').innerHTML = NAMES.map((n) => `<li>${n}</li>`).join('');
+SECT.forEach(([h, s, l], i) => $('.words').insertAdjacentHTML('beforeend', `<div class="set sec" data-i="${i + 1}"><div class="g"><h2 class="ln"><span>${h}</span></h2><p class="say ln"><span>${s}</span></p><div class="ln"><ul class="looks">${l.map(([a], j) => `<li><i style="background-image:url(stills/look-${i + 1}-${j + 1}.jpg)"></i><span>${a}</span></li>`).join('')}</ul></div></div></div>`));
+/* the timetable: [second, clock, how far the road is paved along the strip] */
+const X = (i) => 64 + 187.43 * i + 168, PLAN = [[0, 0, 118], [2.2, 0.02, 124], [5.0, 1, X(0) - 40], [6.4, 1.05, X(0)], [8.4, 2, X(1) - 30], [9.6, 2.05, X(1)], [11.6, 2.72, X(2) - 30], [15.0, 2.76, X(2)], [17.6, 4, X(3) - 26], [18.9, 4.06, X(3)], [20.9, 5, X(4) - 26], [22.0, 5.04, X(4)], [24.2, 6, X(5) - 26], [25.3, 6.03, X(5)], [27.6, 7, X(6) - 26], [28.7, 7.03, X(6)], [31.4, 8, 1480], [33.4, 8.08, 1500]];
+const CUES = [[-9, 2.7], [3.3, 6.8], [7.2, 10.0], [10.4, 15.4], [16.0, 19.2], [19.6, 22.3], [22.8, 25.6], [26.1, 29.0], [30.0, 99]];                                  // when each set of words comes and goes
+const DAYS = tour.DAY.map((d, i) => (i === 4 ? { ...d, sky_k: 0.85, amb: 0.9, el: 3.2, sun: [1.1, 0.55, 0.32], expo: 1.1, night: 0.6, tint: [0.95, 0.92, 1.0] } : { ...d }));
+const POSE = [[0, { s: 130, r: 124, u: 84, ls: 660, lr: -60, lu: 0, fov: 23.6, dx: 0.05, dy: -0.06, az: -100 }], [1, { dx: 0, fov: 23, dy: 0, az: -97 }], [2, { dx: 0, fov: 23, dy: 0, az: -80 }], [2.72, { dx: 0, fov: 26, s: 2650, r: 150, u: 40, ls: 2850, lr: 0, lu: -14, dy: 0, az: 30, el: 36 }], [4, { dx: 0, fov: 25, dy: 0, az: 44 }], [5, { dx: 0, fov: 24, dy: 0, az: 42 }], [6, { dx: 0, fov: 27, dy: 0, az: 40 }], [7, { dx: 0, fov: 24, dy: 0, h: 3.0, az: 98, el: 8.5, md: 0.002, r: 128, lr: -20, s: 4700, ls: 5060, u: 92, lu: -6 }], [8, { dx: 0, fov: 25, dy: -0.2, h: 3.72, az: 44, el: 4.5, md: 0.004 }], [9, {}]];
+const base = (c) => { const m = tour.moment(Math.min(c, 8)), l = tour.light(m.h, DAYS); return { dy: 0, ...m, az: l.az, el: l.el }; };
+const off = POSE.map(([c, t]) => { const b = base(c), o = {}; for (const k of ['s', 'r', 'u', 'ls', 'lr', 'lu', 'fov', 'dx', 'dy', 'az', 'el', 'h', 'md']) o[k] = (t[k] ?? b[k]) - b[k]; return o; });
+const pose = (c) => { let i = 0; while (i < POSE.length - 2 && c > POSE[i + 1][0]) i++; let k = clamp((c - POSE[i][0]) / (POSE[i + 1][0] - POSE[i][0])); k = k * k * (3 - 2 * k); const b = base(c), o = {}; for (const n in off[0]) o[n] = b[n] + lerp(off[i][n], off[i + 1][n], k); return o; };
+const glide = (x) => { const q = x * x * (3 - 2 * x); return q * 0.75 + (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2) * 0.25; }, io = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2), at = (t, j) => { let i = 1; while (i < PLAN.length - 1 && t > PLAN[i][0]) i++; const a = PLAN[i - 1], b = PLAN[i], k = clamp((t - a[0]) / (b[0] - a[0])); return lerp(a[j], b[j], b[0] - a[0] > 1.9 && i % 2 === 0 ? glide(k) : k); };
+const HAND = [[0, 1010, 330], [0.5, 1010, 330], [1.7, 1300, 766], [2.5, 1300, 766], [4.0, 1180, 470], [11.6, 1180, 470], [12.5, 1190, 783], [14.4, 1190, 783], [15.4, 1130, 500], [99, 1130, 500]], hand = (t, j) => { let i = 1; while (i < HAND.length - 1 && t > HAND[i][0]) i++; const a = HAND[i - 1], b = HAND[i]; return lerp(a[j], b[j], io(clamp((t - a[0]) / (b[0] - a[0])))); };
+const img = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+const [full, bare] = await Promise.all([img('strip-full.png'), img('strip-bare.png')]), g = $('#strip').getContext('2d');
+function strip(x) {
+  const F = x * 2; g.clearRect(0, 0, 2880, 72); g.drawImage(bare, 0, 0); g.save(); g.beginPath();
+  for (const [a, b] of [[0, 0], [F, 0], [F + 31, 22], [F + 27, 22], [F + 44, 34], [F + 70, 34], [F + 98, 56], [0, 56]]) g.lineTo(a, b);
+  g.clip(); g.drawImage(full, 0, 0); g.restore(); g.strokeStyle = '#00b258'; g.lineWidth = 9; g.beginPath(); g.moveTo(F - 3, 1); g.lineTo(F + 27, 22); g.stroke();
+}
+const sets = [...document.querySelectorAll('.set')].sort((a, b) => a.dataset.i - b.dataset.i), names = [...document.querySelectorAll('#names li')], out3 = (x) => 1 - (1 - clamp(x)) ** 4, in3 = (x) => clamp(x) ** 3;
+function words(t) {
+  sets.forEach((e, i) => { const [a, b] = CUES[i], on = t > a && t < b + 0.7; e.style.visibility = on ? 'visible' : 'hidden'; if (!on) return; [...e.querySelectorAll('.ln>*:not(.keep)')].forEach((n, j) => { const y = t < b ? (1 - out3((t - a - j * 0.07) / 0.95)) * 108 : -in3((t - b - j * 0.04) / 0.52) * 108; n.style.transform = y ? `translateY(${y}%)` : ''; }); });
+  const n = $('#names'), k = Math.min(out3((t - 3.2) / 0.9), 1 - in3((t - 29.2) / 0.5)); n.style.clipPath = `inset(0 0 ${(1 - k) * 100}% 0)`; n.style.transform = `translateY(${(1 - k) * 20}px)`;
+  $('#night').style.transform = `translateY(${(1 - out3((t - 29.4) / 1.0)) * 101}%)`; $('.open .btn').style.transform = `scale(${1 - 0.05 * Math.max(0, 1 - Math.abs(t - 2.02) / 0.14)})`;
+  const now = [7.0, 10.2, 15.8, 19.4, 22.6, 25.9].filter((q) => t >= q).length; names.forEach((e, i) => { e.className = i === now ? 'now' : i < now ? 'done' : ''; });
+}
+const w = await World.open($('#w'), '/__dev/real/a/', { dpr: +(q.get('dpr') || 1), samples: +(q.get('ms') || 4), shadow: +(q.get('sh') || 2048), taps: +(q.get('taps') || 8), any: true });
+w.day = DAYS; window.world = w;
+window.END = 33.4;
+window.seek = (t) => {
+  const c = at(t, 1), k = Math.min(out3((t - 12.4) / 1.6), 1 - io(clamp((t - 14.3) / 1.2))), p = pose(c);
+  // pointing at "Flyovers and viaducts": the camera moves in on the span being lifted
+  if (t > 12.4 && k > 0) { const near = { s: 2712, r: 78, u: 13, ls: 2790, lr: -4, lu: -3, fov: 27 }, e = k * k * (3 - 2 * k); for (const n in near) p[n] = lerp(p[n], near[n], e); }
+  document.querySelectorAll('.set[data-i="3"] .looks li').forEach((li, i) => li.style.setProperty('--on', i === 1 ? clamp(k * 1.2) : 0));
+  words(t); strip(at(t, 2)); $('#hand').style.transform = `translate(${hand(t, 1)}px,${hand(t, 2)}px)`;
+  w.resize(1440, 540); w.frame({ clock: c, time: t + 3, tweak: p }); w.gl.finish();
+};
+window.ready = true;
+</script></html>

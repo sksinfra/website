@@ -1,0 +1,38 @@
+@font-face{font-family:'Mona Sans';src:url('fonts/mona-sans/files/mona-sans-latin-wdth-normal.woff2') format('woff2-variations');font-weight:200 900;font-stretch:75% 125%}
+@font-face{font-family:'Newsreader';src:url('fonts/newsreader/files/newsreader-latin-opsz-normal.woff2') format('woff2-variations');font-weight:200 800}
+@font-face{font-family:'Newsreader';src:url('fonts/newsreader/files/newsreader-latin-opsz-italic.woff2') format('woff2-variations');font-weight:200 800;font-style:italic}
+@font-face{font-family:'Hanken Grotesk';src:url('fonts/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2') format('woff2-variations');font-weight:100 900}
+@font-face{font-family:'Overpass';src:url('fonts/overpass/files/overpass-latin-wght-normal.woff2') format('woff2-variations');font-weight:100 900}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{background:#888}
+ul{list-style:none}a{color:inherit;text-decoration:none}
+.frame{position:relative;overflow:hidden;width:1440px;margin:0 0 40px}
+.phone{width:390px;height:844px;display:inline-block;vertical-align:top;margin:0 30px 40px 0}
+.h9{height:900px}
+.pic{position:absolute;background-size:cover;background-position:center}
+/* ---------------- theme 1: daylight ---------------- */
+.t1{--ground:#d8dcd2;--shade:#c6ccc0;--ink:#12241d;--soft:#41534a;--deep:#0f3a2b;--green:#00a651;background:var(--ground);color:var(--ink);font:400 16.5px/1.56 'Mona Sans',sans-serif}
+.t1 h1,.t1 h2,.t1 h3{font-stretch:112%;font-weight:600;letter-spacing:-.026em;line-height:1.0}
+.bar{position:absolute;inset:0 0 auto 0;height:72px;display:flex;align-items:center;padding:0 64px;z-index:5}
+.bar img{height:38px;display:block}
+.bar nav{margin-left:auto;display:flex;gap:34px;font-weight:500;font-size:15.5px;align-items:center}
+.t1 .bar{background:var(--ground)}
+.btn{display:inline-flex;align-items:center;height:50px;padding:0 24px;font-weight:600;font-size:16px;white-space:nowrap}
+.t1 .btn{border-radius:3px;background:var(--deep);color:#f2f5ee}
+.t1 .btn.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.t1 .bar .btn{height:40px;padding:0 18px;font-size:15px}
+.strip{position:absolute;left:0;width:1440px;height:36px;background-size:1440px 36px;z-index:3}
+/* ---------------- theme 2: golden hour ---------------- */
+.t2{--ink:#1d2b30;--band:#17393d;--sand:#f0dfc2;--ground:#e6d3b4;color:var(--ink);background:var(--ground);font:400 17px/1.55 'Hanken Grotesk',sans-serif}
+.t2 h1,.t2 h2,.t2 h3{font-family:'Newsreader',serif;font-weight:420;letter-spacing:-.024em;line-height:.98;font-variation-settings:'opsz' 72}
+.t2 .btn{border-radius:99px;background:var(--sand);color:#17303a}
+.t2 .btn.alt{background:none;color:var(--sand);box-shadow:inset 0 0 0 1.5px #f0dfc299}
+.t2 .bar nav{font-size:16px;font-weight:550}
+/* ---------------- theme 3: road signs ---------------- */
+.t3{--sign:#00573a;--sign2:#00492f;--ink:#14231d;--road:#2f3536;--paint:#fff;color:#fff;background:#dfe5e2;font:400 17px/1.5 'Overpass',sans-serif}
+.t3 h1,.t3 h2,.t3 h3{font-weight:700;letter-spacing:-.012em;line-height:1.04}
+.t3 .btn{border-radius:8px;background:#fff;color:#00482f;font-weight:700;padding-top:3px}
+.t3 .btn.alt{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+.sign{position:absolute;background:linear-gradient(178deg,#00674a 0%,#005a3c 45%,#005136 100%);border-radius:20px;box-shadow:0 0 0 1px #0a2f22,0 1px 0 1px #ffffff55 inset,0 18px 40px -12px #0c1f1899}
+.sign::before{content:'';position:absolute;inset:9px;border:3.5px solid #fff;border-radius:13px;pointer-events:none}

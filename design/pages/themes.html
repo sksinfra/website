@@ -1,0 +1,142 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.frame{margin:0 0 40px}
+/* ============ 2: golden hour ============ */
+.t2{--ink:#1a2a30;--band:#17393f;--sand:#f3e4ca;--ground:#e3cfae;--soft:#54503f}
+.t2 .bar{height:80px}.t2 .bar img{height:40px}
+#t2-hero .pic{inset:0;background-image:url(stills/t2-hero.jpg)}
+#t2-hero h1{position:absolute;left:60px;top:106px;font-size:100px}
+.t2 .band{position:absolute;left:0;right:0;bottom:0;background:var(--band);color:var(--sand);padding:0 64px}
+#t2-hero .band{height:178px;display:grid;grid-template-columns:420px 1fr auto;column-gap:56px;align-items:center}
+#t2-hero .lead{font:430 30px/1.14 'Newsreader',serif;letter-spacing:-.012em;font-variation-settings:'opsz' 40}
+#t2-hero .act{display:flex;gap:12px}
+#t2-s3 .pic{inset:0;background-image:url(stills/t2-s3.jpg);background-position:center 40%}
+#t2-s3 h2{position:absolute;left:60px;top:112px;font-size:106px;white-space:nowrap}
+#t2-s3 .band{height:236px}
+.t2 .names{list-style:none;display:grid;grid-template-columns:repeat(7,1fr);font-size:15px;font-weight:500;color:#a9c0bb;border-bottom:1px solid #f3e4ca33}
+.t2 .names li{padding:15px 0 13px;border-bottom:3px solid transparent;margin-bottom:-1px}.t2 .names .on{color:#fff;font-weight:700;border-color:#e9a13b}.t2 .names .was{color:var(--sand)}
+#t2-s3 .row{display:grid;grid-template-columns:430px 1fr;column-gap:64px;align-items:center;height:172px}
+#t2-s3 .say{font:430 28px/1.18 'Newsreader',serif;letter-spacing:-.01em;font-variation-settings:'opsz' 40}
+#t2-s3 .looks{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+#t2-s3 .looks li{display:flex;gap:14px;align-items:center;font-weight:600;font-size:17px;line-height:1.25}
+.t2 .looks i{flex:none;width:92px;height:64px;border-radius:8px;background:center/cover}
+#t2-projects{height:900px;padding:84px 64px 0}
+#t2-projects h2{font-size:84px}
+#t2-projects .intro{position:absolute;right:64px;top:104px;width:410px;font-size:19px;line-height:1.45;color:var(--soft)}
+#t2-projects .list{position:absolute;left:64px;top:236px;width:640px}
+#t2-projects .list li{border-top:1px solid #1a2a3055;padding:21px 0 19px;font:430 39px/1.02 'Newsreader',serif;letter-spacing:-.018em;color:#5a5341;font-variation-settings:'opsz' 60}
+#t2-projects .list li:last-child{border-bottom:1px solid #1a2a3055}
+#t2-projects .list .on{color:var(--ink);font-weight:500}
+#t2-projects .shot{position:absolute;right:0;top:236px;width:652px;height:664px;background:url(stills/t2-road.jpg) center/cover;border-radius:16px 0 0 0}
+#t2-projects .card{position:absolute;left:-44px;bottom:0;width:470px;background:var(--band);color:var(--sand);padding:32px 36px 34px;border-radius:12px 12px 0 0;font-size:17.5px}
+#t2-projects .card dl{display:flex;gap:30px;margin-top:20px;font-size:15px}.t2 dt{color:#a9c0bb}.t2 dd{font-weight:650;font-size:17px}
+#t2-projects .cap{position:absolute;right:20px;bottom:16px;font-size:13.5px;color:#fff;background:#17393fd9;padding:4px 10px;border-radius:6px}
+#t2p-hero .pic{inset:0;background-image:url(stills/t2p-hero.jpg)}#t2p-s3 .pic{inset:0;background-image:url(stills/t2p-s3.jpg)}
+.t2.phone .bar{height:64px;padding:0 20px}.t2.phone .bar img{height:34px}
+.menu{margin-left:auto;width:28px;height:10px;border-block:2.5px solid currentColor}
+.t2.phone h1,.t2.phone h2{position:absolute;left:19px;top:80px;font-size:55px;line-height:.97}
+.t2.phone .band{padding:22px 20px 24px;font-size:15.5px;line-height:1.46}
+.t2.phone .lead{font:430 23px/1.16 'Newsreader',serif;margin-bottom:10px;font-variation-settings:'opsz' 30}
+.t2.phone .act{display:flex;gap:10px;margin-top:16px}.t2.phone .act .btn{flex:1;justify-content:center;padding:0 10px}
+.t2.phone .looks li{display:flex;gap:12px;align-items:center;border-top:1px solid #f3e4ca33;padding:8px 0;font-weight:600}.t2.phone .looks i{width:58px;height:40px;border-radius:6px}
+.t2.phone .n{font-size:14px;color:#a9c0bb;margin-bottom:8px;font-weight:600}
+/* ============ 3: road signs ============ */
+.t3{--ink:#13221b}
+.plate{position:absolute;background:#f6f8f4;color:#111a15;border-radius:11px;box-shadow:0 1px 0 #fff inset,0 10px 24px -12px #0008}
+.plate::before{content:'';position:absolute;inset:4px;border:2px solid #111a15;border-radius:8px;pointer-events:none}
+.t3 .top{left:62px;width:1316px;top:18px;height:62px;display:flex;align-items:center;padding:0 16px 0 24px}
+.t3 .top img{height:36px}.t3 .top nav{margin-left:auto;display:flex;gap:30px;font-weight:700;font-size:16px;align-items:center;padding-top:2px}
+.t3 .top .btn{height:38px;background:#00573a;color:#fff;border-radius:7px;font-size:15.5px;padding:3px 18px 0}
+.face{position:absolute;color:#fbfdfa}
+.face::before{content:'';position:absolute;inset:11px;border:4px solid #fbfdfa;border-radius:17px;pointer-events:none}
+.t3 h1,.t3 h2{font-weight:700;letter-spacing:-.014em;line-height:1.0}
+.t3 .btn svg{width:20px;height:20px;margin:-3px 0 0 12px}
+#t3-hero .pic{inset:0;background-image:url(stills/t3-hero.jpg)}
+#t3-hero .face{left:62px;top:131.5px;width:834.6px;height:504.5px;padding:50px 50px 0 48px}
+#t3-hero h1{font-size:80px;white-space:nowrap}
+#t3-hero .lead{font-size:29px;font-weight:700;line-height:1.2;margin-top:18px;letter-spacing:-.008em}
+#t3-hero .body{font-size:19px;line-height:1.46;font-weight:500;margin-top:12px;max-width:720px}
+#t3-hero .act{display:flex;gap:14px;position:absolute;left:48px;bottom:42px}
+.t3 .act .btn{height:52px;font-size:18px}
+#t3-s3 .pic{inset:0;background-image:url(stills/t3-s3.jpg)}
+#t3-s3 .face{left:62.3px;top:118.8px;width:835.9px;height:505.2px;padding:46px 50px 0}
+#t3-s3 h2{font-size:84px}
+#t3-s3 .say{font-size:21px;line-height:1.4;font-weight:500;margin-top:12px;max-width:680px}
+.t3 .go{position:absolute;left:50px;right:50px;bottom:36px}
+.t3 .go li{display:flex;align-items:center;gap:22px;border-top:3px solid #fbfdfa;height:71px;font-size:29px;font-weight:700;letter-spacing:-.006em;padding-top:4px}
+.t3 .go svg{width:36px;height:36px;margin-top:-6px;flex:none}
+#t3-s3 .seven{right:62px;bottom:34px;width:264px;padding:20px 24px 16px;font-weight:700;font-size:16px;line-height:1.3}
+#t3-s3 .seven b{display:block;font-size:26px;letter-spacing:-.01em}
+#t3-projects .pic{inset:0;background-image:url(stills/t3-board.jpg)}
+#t3-projects .face{left:69.7px;top:106.3px;width:1309.5px;height:633px;padding:42px 48px 0}
+#t3-projects h2{font-size:56px}
+#t3-projects .intro{position:absolute;right:48px;top:46px;width:420px;font-size:18px;font-weight:500;line-height:1.42}
+#t3-projects .rows{position:absolute;left:48px;right:48px;bottom:28px}
+#t3-projects .rows li{display:grid;grid-template-columns:92px 1fr 330px 210px 36px;align-items:center;border-top:3px solid #fbfdfa;height:92px;padding-top:3px}
+#t3-projects .rows h3{font-size:30px;letter-spacing:-.01em;line-height:1.05}
+#t3-projects .rows span{font-size:20px;font-weight:600}
+#t3-projects .rows .r{width:68px;height:56px;background:#fbfdfa;color:#0b1a12;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:800;line-height:1;margin-top:-4px}
+#t3-projects .rows .r b{font-size:23px;margin-top:1px}
+#t3-projects .rows .r svg{width:38px;height:38px}
+#t3-projects .rows>li>svg{width:32px;height:32px;justify-self:end;margin-top:-6px}
+.t3.phone .top{left:12px;width:366px;top:10px;height:54px;padding:0 18px 0 16px}.t3.phone .top img{height:31px}
+#t3p-hero .pic{inset:0;background-image:url(stills/t3p-hero.jpg)}#t3p-s3 .pic{inset:0;background-image:url(stills/t3p-s3.jpg)}
+.t3.phone .face::before{inset:7px;border-width:3px;border-radius:11px}
+#t3p-hero .face{left:12.9px;top:141.9px;width:358.7px;height:378.5px;padding:30px 25px 0}
+#t3p-hero h1{font-size:42px}#t3p-hero .lead{font-size:19.5px;font-weight:700;line-height:1.24;margin-top:14px}
+#t3p-hero .act{position:absolute;left:25px;right:25px;bottom:25px;display:grid;gap:9px}#t3p-hero .act .btn{height:48px;font-size:17px;justify-content:space-between}
+#t3p-hero .low,#t3p-s3 .low{left:12px;right:12px;bottom:14px;padding:18px 20px 14px;font-size:15.5px;line-height:1.45;font-weight:500}
+#t3p-s3 .face{left:16px;top:98px;width:359.3px;height:379.1px;padding:27px 25px 0}
+#t3p-s3 h2{font-size:41px}#t3p-s3 .say{font-size:16.5px;line-height:1.4;font-weight:500;margin-top:8px}
+.t3.phone .go{left:25px;right:25px;bottom:16px}.t3.phone .go li{font-size:19px;height:52px;gap:14px;border-top-width:2.5px}.t3.phone .go svg{width:25px;height:25px;margin-top:-4px}
+#t3p-s3 .low b{font-size:20px;display:block;letter-spacing:-.01em}
+</style>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="up" viewBox="0 0 36 36"><path d="M18 2 32 17.5h-9V34H13V17.5H4Z" fill="currentColor"/></symbol>
+<symbol id="right" viewBox="0 0 36 36"><path d="M18 2 32 17.5h-9V34H13V17.5H4Z" fill="currentColor" transform="rotate(90 18 18)"/></symbol>
+<symbol id="diag" viewBox="0 0 36 36"><path d="M18 2 32 17.5h-9V34H13V17.5H4Z" fill="currentColor" transform="rotate(45 18 18)"/></symbol>
+<symbol id="down" viewBox="0 0 36 36"><path d="M18 2 32 17.5h-9V34H13V17.5H4Z" fill="currentColor" transform="rotate(180 18 18)"/></symbol>
+<symbol id="works" viewBox="0 0 38 38"><path d="M4 33V17l9 6v-6l9 6v-6l9 6h3v10Z M6 14V5h5v9Z" fill="currentColor"/></symbol>
+<symbol id="bolt" viewBox="0 0 38 38"><path d="M22 3 8 21h9l-3 14 16-20h-9.500Z" fill="currentColor"/></symbol>
+<symbol id="ring" viewBox="0 0 38 38"><path d="M19 4a15 15 0 1 0 15 15h-6a9 9 0 1 1-9-9Z" fill="currentColor"/><circle cx="19" cy="19" r="4" fill="currentColor"/></symbol>
+</defs></svg>
+
+<section class="frame h9 t2" id="t2-hero"><div class="pic"></div>
+ <header class="bar"><img src="logo-lockup.svg" alt=""><nav><a>Company</a><a>Sectors</a><a>Projects</a><a>Presence</a><a>Delivery</a><a>Get in touch</a></nav></header>
+ <h1>Paving the way<br>for future mobility</h1>
+ <div class="band"><p class="lead">We build the infrastructure that moves India forward.</p><p>SKS Infra transforms ambitious visions into enduring assets – engineering progress, connecting communities and powering the future with precision, purpose and scale.</p><div class="act"><a class="btn">See our sectors</a><a class="btn alt">Work with us</a></div></div>
+</section>
+<section class="frame h9 t2" id="t2-s3"><div class="pic"></div>
+ <header class="bar"><img src="logo-lockup.svg" alt=""><nav><a>Company</a><a>Sectors</a><a>Projects</a><a>Presence</a><a>Delivery</a><a>Get in touch</a></nav></header>
+ <h2>Bridges &amp; Flyovers</h2>
+ <div class="band"><ol class="names"><li class="was">Expressways</li><li class="was">Highways</li><li class="on">Bridges &amp; Flyovers</li><li>Railways</li><li>Water</li><li>Transmission</li><li>Integrated Infrastructure</li></ol>
+ <div class="row"><p class="say">The structures that lift an alignment over rivers, railways and junctions.</p><ul class="looks"><li><i style="background-image:url(stills/look2-3-1.jpg)"></i>Major and minor bridges</li><li><i style="background-image:url(stills/look2-3-2.jpg)"></i>Flyovers and viaducts</li><li><i style="background-image:url(stills/look2-3-3.jpg)"></i>Vehicular underpasses</li></ul></div></div>
+</section>
+<section class="frame t2" id="t2-projects">
+ <h2>Taking shape right now.</h2><p class="intro">A cross-section of the work our teams are executing for national and state authorities.</p>
+ <ul class="list"><li class="on">Amritsar Bypass</li><li>Raebareli Ring Road, Phase II</li><li>Defence Industrial Corridor, Jhansi</li><li>RDSS network strengthening</li><li>Bhind Bypass, <span style="white-space:nowrap">NH-552</span> Extension</li></ul>
+ <div class="shot"><div class="card"><p>Four-lane greenfield bypass with upgradation of the Amritsar–Khemkaran road (<span style="white-space:nowrap">NH-354</span>), under Bharatmala Pariyojana.</p><dl><div><dt>Authority</dt><dd>NHAI</dd></div><div><dt>State</dt><dd>Punjab</dd></div><div><dt>Sector</dt><dd>Highways</dd></div><div><dt>Contract</dt><dd>EPC</dd></div></dl></div><span class="cap">Illustration</span></div>
+</section>
+<section class="frame phone t2" id="t2p-hero"><div class="pic"></div><header class="bar"><img src="logo-lockup.svg" alt=""><i class="menu"></i></header><h1>Paving the way for future mobility</h1>
+ <div class="band"><p class="lead">We build the infrastructure that moves India forward.</p><p>SKS Infra transforms ambitious visions into enduring assets – engineering progress, connecting communities and powering the future with precision, purpose and scale.</p><div class="act"><a class="btn">See our sectors</a><a class="btn alt">Work with us</a></div></div></section><section class="frame phone t2" id="t2p-s3"><div class="pic"></div><header class="bar"><img src="logo-lockup.svg" alt=""><i class="menu"></i></header><h2>Bridges &amp;<br>Flyovers</h2>
+ <div class="band"><p class="n">3 of 7</p><p class="lead">The structures that lift an alignment over rivers, railways and junctions.</p><ul class="looks"><li><i style="background-image:url(stills/look2-3-1.jpg)"></i>Major and minor bridges</li><li><i style="background-image:url(stills/look2-3-2.jpg)"></i>Flyovers and viaducts</li><li><i style="background-image:url(stills/look2-3-3.jpg)"></i>Vehicular underpasses</li></ul></div></section>
+
+<section class="frame h9 t3" id="t3-hero"><div class="pic"></div>
+ <header class="plate top"><img src="logo-lockup.svg" alt=""><nav><a>Company</a><a>Sectors</a><a>Projects</a><a>Presence</a><a>Delivery</a><a class="btn">Get in touch</a></nav></header>
+ <div class="face"><h1>Paving the way<br>for future mobility</h1><p class="lead">We build the infrastructure that moves India forward.</p><p class="body">SKS Infra transforms ambitious visions into enduring assets – engineering progress, connecting communities and powering the future with precision, purpose and scale.</p><div class="act"><a class="btn">See our sectors<svg><use href="#down"/></svg></a><a class="btn alt">Work with us<svg><use href="#diag"/></svg></a></div></div>
+</section>
+<section class="frame h9 t3" id="t3-s3"><div class="pic"></div>
+ <header class="plate top"><img src="logo-lockup.svg" alt=""><nav><a>Company</a><a>Sectors</a><a>Projects</a><a>Presence</a><a>Delivery</a><a class="btn">Get in touch</a></nav></header>
+ <div class="face"><h2>Bridges &amp; Flyovers</h2><p class="say">The structures that lift an alignment over rivers, railways and junctions.</p><ul class="go"><li><svg><use href="#diag"/></svg>Major and minor bridges</li><li><svg><use href="#right"/></svg>Flyovers and viaducts</li><li><svg><use href="#up"/></svg>Vehicular underpasses</li></ul></div>
+ <div class="plate seven">Sector 3 of 7. Next ahead:<b>Railways</b></div>
+</section>
+<section class="frame h9 t3" id="t3-projects"><div class="pic"></div>
+ <header class="plate top"><img src="logo-lockup.svg" alt=""><nav><a>Company</a><a>Sectors</a><a>Projects</a><a>Presence</a><a>Delivery</a><a class="btn">Get in touch</a></nav></header>
+ <div class="face"><h2>Taking shape right now.</h2><p class="intro">A cross-section of the work our teams are executing for national and state authorities.</p>
+ <ul class="rows"><li><div class="r">NH<b>354</b></div><h3>Amritsar Bypass</h3><span>NHAI, Punjab</span><span>EPC</span><svg><use href="#up"/></svg></li><li><div class="r"><svg><use href="#ring"/></svg></div><h3>Raebareli Ring Road, Phase II</h3><span>MoRTH, Uttar Pradesh</span><span>HAM</span><svg><use href="#diag"/></svg></li><li><div class="r"><svg><use href="#works"/></svg></div><h3>Defence Industrial Corridor, Jhansi</h3><span>UPEIDA, Uttar Pradesh</span><span>Roads and drainage</span><svg><use href="#diag"/></svg></li><li><div class="r"><svg><use href="#bolt"/></svg></div><h3>RDSS network strengthening</h3><span>PSPCL, Punjab</span><span>HT and LT networks</span><svg><use href="#right"/></svg></li><li><div class="r">NH<b>552</b></div><h3>Bhind Bypass, NH-552 Extension</h3><span>MoRTH, Madhya Pradesh</span><span>EPC</span><svg><use href="#right"/></svg></li></ul></div>
+</section>
+<section class="frame phone t3" id="t3p-hero"><div class="pic"></div><header class="plate top"><img src="logo-lockup.svg" alt=""><i class="menu"></i></header>
+ <div class="face"><h1>Paving the way for future mobility</h1><p class="lead">We build the infrastructure that moves India forward.</p><div class="act"><a class="btn">See our sectors<svg><use href="#down"/></svg></a><a class="btn alt">Work with us<svg><use href="#diag"/></svg></a></div></div>
+ <div class="plate low">SKS Infra transforms ambitious visions into enduring assets – engineering progress, connecting communities and powering the future with precision, purpose and scale.</div></section><section class="frame phone t3" id="t3p-s3"><div class="pic"></div><header class="plate top"><img src="logo-lockup.svg" alt=""><i class="menu"></i></header>
+ <div class="face"><h2>Bridges &amp; Flyovers</h2><p class="say">The structures that lift an alignment over rivers, railways and junctions.</p><ul class="go"><li><svg><use href="#diag"/></svg>Major and minor bridges</li><li><svg><use href="#right"/></svg>Flyovers and viaducts</li><li><svg><use href="#up"/></svg>Vehicular underpasses</li></ul></div>
+ <div class="plate low">Sector 3 of 7. Next ahead:<b>Railways</b></div></section>
