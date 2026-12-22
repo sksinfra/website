@@ -17,6 +17,15 @@ Status: the prototype goes to the owner for approval. The site itself is built a
 | `pages/stills/` | Rendered pictures used by the pages. |
 | `materials/` | How the photographed materials were fetched, baked and packed. |
 
+## Left for the full build
+
+- Visitors without scripts see only a note in the prototype. The site has to show them its text with the still pictures.
+- The engine moves into `assets/js/`, the pictures load step by step, and a still is on the screen first.
+- Privacy policy, not-found page, sharing picture and icons follow the approved design.
+- Credits for Poly Haven, DataMeet and the typefaces.
+- Tests on real phones, a Mac, Firefox and computers with ordinary graphics cards.
+- The contact form opens the visitor's email app. Sending it directly needs a form service, which is the owner's choice.
+
 ## Set it up again
 
 Needs Python 3 with Pillow, NumPy and OpenCV, and Node with Playwright. Blender is only needed for the drill core (`pages/core.py`) and for baking trees (`materials/bake.py`).

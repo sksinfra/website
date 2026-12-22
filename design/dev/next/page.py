@@ -66,6 +66,7 @@ P = f'''<!doctype html>
 <body class="is-loading">
 <a class="skip" href="#projects">Skip to projects</a>
 <div class="curtain" aria-hidden="true"><img src="logo-mark-light.svg" alt=""><i></i></div>
+<noscript><p class="curtain__note">To see this design, open the file in Chrome, Edge or Safari on a computer or phone.</p></noscript>
 <header class="bar" data-tone="ink">
   <a class="bar__logo" href="#top" aria-label="SKS Infra Projects, back to the top"><img class="on-ink" src="logo-lockup.svg" alt="SKS Infra Projects Pvt. Ltd."><img class="on-cream" src="logo-lockup-light.svg" alt=""></a>
   <nav aria-label="Main">{nav}</nav>

@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
     const v = innerHeight, off = (s) => document.querySelector(s).getBoundingClientRect().top + scrollY, thru = (s) => document.querySelector(s).offsetHeight - v;
     document.body.classList.add('is-loading'); document.body.offsetWidth; for (const q of document.getAnimations()) q.finish();
     const c = document.createElement('div'); c.id = 'cursor'; c.style.cssText = 'position:fixed;left:0;top:0;z-index:999;pointer-events:none;will-change:transform'; c.innerHTML = '<svg width="24" height="34" viewBox="0 0 24 34" style="display:block;filter:drop-shadow(0 1px 2px rgb(0 0 0/.4))"><path d="M2 2v24l6-5.4 3.7 8.6 4.2-1.8-3.7-8.4H20z" fill="#17303a" stroke="#fff6e2" stroke-width="1.6" stroke-linejoin="round"/></svg>'; document.body.append(c);
-    const seen = new Map(), W = page.world, M = page.maq, wf = W.frame.bind(W), mf = M.frame.bind(M), nil = () => {}; let now = 0; M.vp ??= new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    const seen = new Map(), W = page.world ?? { frame() {} }, M = page.maq, wf = W.frame.bind(W), mf = M.frame.bind(M), nil = () => {}; let now = 0; M.vp ??= new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     window.__film = (ms, y, px, py, shoot) => {
       W.frame = shoot ? wf : nil; M.frame = shoot ? mf : nil; now += ms; if (y !== null) scrollTo(0, y); c.style.transform = `translate(${px - 2}px,${py - 2}px)`; page.tick(ms / 1000);
       for (const q of document.getAnimations()) { let s = seen.get(q); if (s === undefined) { s = now; seen.set(q, s); q.pause(); } const e = q.effect.getComputedTiming().endTime; if (now - s >= e) q.finish(); else q.currentTime = now - s; }

@@ -18,6 +18,7 @@ ul,ol{list-style:none}a{color:inherit;text-decoration:none}button{font:inherit;c
 /* the curtain while everything is being fetched */
 .curtain{position:fixed;inset:0;z-index:60;background:var(--band);display:grid;place-items:center;clip-path:inset(0);transition:clip-path 1.5s cubic-bezier(.7,0,.12,1),opacity .5s 1.35s,visibility 0s 1.9s}
 .curtain img{height:5rem;transition:opacity .5s}.curtain i{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--amber);transform:scaleX(var(--load,0));transform-origin:0 0;transition:transform .5s,opacity .4s}
+.curtain__note{position:fixed;z-index:61;left:50%;top:calc(50% + 4.6rem);width:min(24rem,84vw);transform:translateX(-50%);text-align:center;color:var(--sand);line-height:1.45}
 body:not(.is-loading) .curtain{clip-path:inset(calc(100% - var(--pane0,11.1rem)) 0 0 0);opacity:0;visibility:hidden;pointer-events:none}body:not(.is-loading) .curtain :is(img,i){opacity:0}
 
 /* header */
